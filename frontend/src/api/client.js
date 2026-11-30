@@ -29,8 +29,11 @@ export const getApiErrorMessage = (error) => {
   if (data?.errors && typeof data.errors === 'object') {
     return Object.entries(data.errors).map(([field, detail]) => `${field}: ${detail}`).join(', ')
   }
+  if (error.code === 'ERR_UPLOAD_FILE_CHANGED' || error.message?.includes('ERR_UPLOAD_FILE_CHANGED')) {
+    return 'The file was modified after selection. Please select the file again.'
+  }
   return data?.detail || data?.message || data?.error
-    || (error.request ? 'Unable to reach the server.' : error.message)
+    || (error.request ? 'Unable to reach the server. Please ensure the backend is running.' : error.message)
     || 'Something went wrong. Please try again.'
 }
 
@@ -41,9 +44,12 @@ const apiClient = axios.create({
 
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem('hostel_access_token')
+  config.headers = config.headers || {}
   if (token) {
-    config.headers = config.headers || {}
     config.headers.Authorization = `Bearer ${token}`
+  }
+  if (config.data instanceof FormData) {
+    delete config.headers['Content-Type']
   }
   return config
 })

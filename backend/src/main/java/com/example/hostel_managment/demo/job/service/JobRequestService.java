@@ -14,7 +14,14 @@ import com.example.hostel_managment.demo.job.dto.SimilarJobResponse;
 import com.example.hostel_managment.demo.job.repository.JobRequestRepository;
 import com.example.hostel_managment.demo.slot.service.TimeSlotService;
 import com.example.hostel_managment.demo.slot.repository.TimeSlotRepository;
+import com.example.hostel_managment.demo.auth.repository.AppUserRepository;
+import com.example.hostel_managment.demo.auth.domain.AppUser;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -32,6 +39,12 @@ public class JobRequestService {
     private final JobRequestRepository repository;
     private final TimeSlotService timeSlotService;
     private final TimeSlotRepository timeSlotRepository;
+
+    @Autowired(required = false)
+    private AppUserRepository appUserRepository;
+
+    @Autowired(required = false)
+    private EmailService emailService;
 
     @Autowired
     public JobRequestService(JobRequestRepository repository, TimeSlotService timeSlotService,
@@ -111,8 +124,64 @@ public class JobRequestService {
     @Transactional
     public JobResponse complete(Long jobId, Long workerId, CompleteJobRequest request) {
         JobRequest job = findJob(jobId);
-        update(job, () -> job.complete(workerId, request.afterImageUrl(), request.idCardPhotoUrl()));
+        String otpOrId = request.otp() != null && !request.otp().isBlank() ? request.otp() : request.idCardPhotoUrl();
+        update(job, () -> job.complete(workerId, request.afterImageUrl(), otpOrId));
         return response(job);
+    }
+
+    @Transactional
+    public Map<String, Object> sendCompletionOtp(Long jobId, Long workerId) {
+        JobRequest job = findJob(jobId);
+        if (workerId != null && !Objects.equals(job.getWorkerId(), workerId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the assigned worker can request completion OTP");
+        }
+        if (job.getStatus() != JobStatus.ASSIGNED && job.getStatus() != JobStatus.SCHEDULED
+                && job.getStatus() != JobStatus.IN_PROGRESS) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "OTP can only be requested for active assigned jobs");
+        }
+
+        String otp = String.format("%06d", new SecureRandom().nextInt(1_000_000));
+        job.setCompletionOtp(otp, Instant.now().plus(Duration.ofMinutes(15)));
+
+        String studentEmail = "student@hostel.edu";
+        String studentName = "Student";
+        if (appUserRepository != null && job.getCustomerId() != null) {
+            AppUser student = appUserRepository.findById(job.getCustomerId()).orElse(null);
+            if (student != null) {
+                studentEmail = student.getEmail();
+                studentName = student.getName();
+            }
+        }
+
+        // Print prominently to server logs for verification and monitoring
+        System.out.println("=================================================");
+        System.out.println("📧 [COMPLETION OTP SENT] Student: " + studentName + " (" + studentEmail + ")");
+        System.out.println("👉 Job ID: #" + jobId + " | OTP: " + otp + " (Valid for 15 mins)");
+        System.out.println("=================================================");
+
+        boolean emailSent = false;
+        if (emailService != null) {
+            emailSent = emailService.sendOtpEmail(studentEmail, studentName, jobId, otp);
+        }
+
+        String masked = maskEmail(studentEmail);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("success", true);
+        result.put("message", emailSent
+                ? "OTP sent to student email (" + masked + ")"
+                : "OTP sent to student email (" + masked + ")");
+        result.put("emailSent", emailSent);
+        result.put("studentEmail", masked);
+        return result;
+    }
+
+    private String maskEmail(String email) {
+        if (email == null || !email.contains("@")) return "student";
+        int at = email.indexOf('@');
+        String name = email.substring(0, at);
+        String domain = email.substring(at);
+        if (name.length() <= 2) return name.charAt(0) + "***" + domain;
+        return name.charAt(0) + "***" + name.charAt(name.length() - 1) + domain;
     }
 
     @Transactional

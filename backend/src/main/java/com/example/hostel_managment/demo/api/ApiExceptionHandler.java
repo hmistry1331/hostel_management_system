@@ -53,11 +53,17 @@ public class ApiExceptionHandler {
         return response(HttpStatus.CONFLICT, "The request conflicts with existing data.", null);
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MultipartException.class)
+    ResponseEntity<Map<String, Object>> multipart(org.springframework.web.multipart.MultipartException exception) {
+        logger.warn("Multipart request error", exception);
+        return response(HttpStatus.BAD_REQUEST, "File upload error: " + exception.getMessage(), null);
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<Map<String, Object>> unexpected(Exception exception) {
         logger.error("Unhandled API error", exception);
-        return response(HttpStatus.INTERNAL_SERVER_ERROR,
-                "An unexpected server error occurred.", null);
+        String msg = exception.getMessage() != null ? exception.getMessage() : "An unexpected server error occurred.";
+        return response(HttpStatus.INTERNAL_SERVER_ERROR, msg, null);
     }
 
     private ResponseEntity<Map<String, Object>> response(HttpStatus status, String message,

@@ -69,6 +69,12 @@ public class JobRequest {
     @Column(name = "id_card_photo_url", length = 500)
     private String idCardPhotoUrl;
 
+    @Column(name = "completion_otp", length = 10)
+    private String completionOtp;
+
+    @Column(name = "completion_otp_expires_at")
+    private Instant completionOtpExpiresAt;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "not_solved_reason", length = 30)
     private NotSolvedReason notSolvedReason;
@@ -151,8 +157,9 @@ public class JobRequest {
     }
 
     public void assignTo(Long workerId) {
-        if (status != JobStatus.SUBMITTED && status != JobStatus.NOT_SOLVED) {
-            throw new IllegalStateException("Only submitted or not-solved complaints can be assigned");
+        if (status != JobStatus.SUBMITTED && status != JobStatus.NOT_SOLVED
+                && status != JobStatus.CANCELLED) {
+            throw new IllegalStateException("Only submitted, not-solved, or cancelled complaints can be assigned");
         }
         this.workerId = workerId;
         scheduledSlotId = null;
@@ -184,17 +191,31 @@ public class JobRequest {
         status = JobStatus.IN_PROGRESS;
     }
 
-    public void complete(Long workerId, String afterImageUrl, String idCardPhotoUrl) {
+    public void setCompletionOtp(String otp, Instant expiresAt) {
+        this.completionOtp = otp;
+        this.completionOtpExpiresAt = expiresAt;
+    }
+
+    public void complete(Long workerId, String afterImageUrl, String otp) {
         verifyWorker(workerId);
         if (status != JobStatus.ASSIGNED && status != JobStatus.SCHEDULED
                 && status != JobStatus.IN_PROGRESS) {
             throw new IllegalStateException("Only assigned complaints can be completed");
         }
-        if (isBlank(afterImageUrl) || isBlank(idCardPhotoUrl)) {
-            throw new IllegalArgumentException("After-photo and student ID photo are required");
+        if (isBlank(afterImageUrl)) {
+            throw new IllegalArgumentException("After-photo is required");
+        }
+        if (completionOtp != null && !completionOtp.isBlank()) {
+            if (isBlank(otp) || !completionOtp.equals(otp.trim())) {
+                throw new IllegalArgumentException("Invalid OTP entered. Please check with the student.");
+            }
+            if (completionOtpExpiresAt != null && Instant.now().isAfter(completionOtpExpiresAt)) {
+                throw new IllegalArgumentException("OTP has expired. Please send a new OTP to the student.");
+            }
         }
         this.afterImageUrl = afterImageUrl;
-        this.idCardPhotoUrl = idCardPhotoUrl;
+        this.completionOtp = null;
+        this.completionOtpExpiresAt = null;
         this.completedAt = Instant.now();
         this.status = JobStatus.COMPLETED;
         this.studentConfirmation = StudentConfirmation.PENDING;

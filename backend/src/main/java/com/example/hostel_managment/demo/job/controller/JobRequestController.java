@@ -12,6 +12,7 @@ import com.example.hostel_managment.demo.job.service.JobRequestService;
 import com.example.hostel_managment.demo.auth.security.AuthenticatedUser;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -86,6 +87,15 @@ public class JobRequestController {
     public JobResponse start(@PathVariable Long jobId, @RequestParam(required = false) Long workerId,
             @AuthenticationPrincipal AuthenticatedUser user) {
         return service.start(jobId, requireWorkerId(user));
+    }
+
+    @PostMapping("/{jobId}/send-otp")
+    @PreAuthorize("hasRole('WORKER') or hasRole('ADMIN')")
+    public ResponseEntity<Map<String, Object>> sendOtp(@PathVariable Long jobId,
+            @AuthenticationPrincipal AuthenticatedUser user) {
+        Long workerId = user.role() == com.example.hostel_managment.demo.auth.domain.UserRole.WORKER
+                ? requireWorkerId(user) : null;
+        return ResponseEntity.ok(service.sendCompletionOtp(jobId, workerId));
     }
 
     @PostMapping("/{jobId}/complete")
