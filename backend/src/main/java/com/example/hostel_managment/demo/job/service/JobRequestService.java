@@ -61,11 +61,14 @@ public class JobRequestService {
     @Transactional
     public JobResponse create(CreateJobRequest request) {
         validateLocation(request);
+        String contactNumber = request.contactNumber() == null || request.contactNumber().isBlank()
+                ? null
+                : request.contactNumber().trim();
         JobRequest job = JobRequest.submitted(request.customerId(), request.problemDescription(),
                 request.category(), request.locationType(), request.block(), request.floor(),
                 request.roomNumber(), request.areaName(),
                 request.urgency() == null ? Urgency.NORMAL : request.urgency(),
-                request.contactNumber(), request.beforeImageUrl());
+                contactNumber, request.beforeImageUrl());
         return response(repository.save(job));
     }
 

@@ -69,3 +69,72 @@ button { cursor: pointer; }
 .dark input, .dark select, .dark textarea { background-color: #14343d; color: #e6f4f6; }
 .dark .shadow-sm { box-shadow: 0 12px 30px rgb(0 0 0 / 0.18); }
 .dark .shadow-2xl { box-shadow: 0 20px 50px rgb(0 0 0 / 0.28); }
+
+.light body {
+  background: #eef5f4;
+  color: #173642;
+}
+
+.light [class*="bg-[#020b0b]"],
+.light [class*="bg-[#071414]"],
+.light [class*="bg-[#102a32]"] {
+  background-color: #eef5f4;
+}
+
+.light [class*="bg-[#0a1a1a]"] {
+  background-color: #ffffff;
+}
+
+.light [class*="bg-[#0d1a1a]"],
+.light [class*="bg-[#173b45]"],
+.light [class*="bg-[#1d3b3b]"] {
+  background-color: #ffffff;
+}
+
+.light [class*="bg-white/"] {
+  background-color: rgb(22 113 132 / 0.055);
+}
+
+.light [class*="border-white"] {
+  border-color: rgb(22 61 70 / 0.12);
+}
+
+.light [class*="text-white"] {
+  color: #173642;
+}
+
+.light [class*="text-[#8aacac]"] {
+  color: #58777b;
+}
+
+.light [class*="text-[#6f9494]"] {
+  color: #668185;
+}
+
+.light [class*="text-[#4a7070]"] {
+  color: #7b9699;
+}
+
+.light [class*="text-[#5a8080]"] {
+  color: #668185;
+}
+
+.light [class*="text-[#cfe0e0]"] {
+  color: #34545d;
+}
+
+.light [class*="text-[#dcebed]"] {
+  color: #34545d;
+}
+
+.light input,
+.light select,
+.light textarea {
+  background-color: #ffffff;
+  color: #173642;
+  color-scheme: light;
+}
+
+.light .shadow-2xl {
+  box-shadow: 0 20px 50px rgb(22 61 70 / 0.12);
+}

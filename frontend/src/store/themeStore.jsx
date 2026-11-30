@@ -1,7 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 
 const STORAGE_KEY = 'hostel_theme'
-const initialTheme = () => localStorage.getItem(STORAGE_KEY) === 'dark' ? 'dark' : 'light'
+const initialTheme = () => {
+  const savedTheme = localStorage.getItem(STORAGE_KEY)
+  return savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : 'light'
+}
 
 const ThemeContext = createContext(null)
 
@@ -10,6 +13,9 @@ export function ThemeProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
+    document.documentElement.classList.toggle('light', theme === 'light')
+    document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme
     localStorage.setItem(STORAGE_KEY, theme)
   }, [theme])
 
