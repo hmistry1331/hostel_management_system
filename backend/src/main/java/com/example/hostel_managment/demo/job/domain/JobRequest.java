@@ -50,9 +50,6 @@ public class JobRequest {
     @Column(name = "room_number", length = 30)
     private String roomNumber;
 
-    @Column(name = "area_name", length = 120)
-    private String areaName;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Urgency urgency;
@@ -107,7 +104,7 @@ public class JobRequest {
 
     protected JobRequest(Long customerId, String problemDescription, JobCategory category,
             LocationType locationType, String block, Integer floor, String roomNumber,
-            String areaName, Urgency urgency, String contactNumber, String beforeImageUrl) {
+            Urgency urgency, String contactNumber, String beforeImageUrl) {
         this.customerId = customerId;
         this.problemDescription = problemDescription;
         this.category = category;
@@ -115,7 +112,6 @@ public class JobRequest {
         this.block = block;
         this.floor = floor;
         this.roomNumber = roomNumber;
-        this.areaName = areaName;
         this.urgency = urgency;
         this.contactNumber = contactNumber;
         this.beforeImageUrl = beforeImageUrl;
@@ -125,9 +121,9 @@ public class JobRequest {
 
     public static JobRequest submitted(Long customerId, String problemDescription, JobCategory category,
             LocationType locationType, String block, Integer floor, String roomNumber,
-            String areaName, Urgency urgency, String contactNumber, String beforeImageUrl) {
+            Urgency urgency, String contactNumber, String beforeImageUrl) {
         return new JobRequest(customerId, problemDescription, category, locationType, block, floor,
-                roomNumber, areaName, urgency, contactNumber, beforeImageUrl);
+                roomNumber, urgency, contactNumber, beforeImageUrl);
     }
 
     @PrePersist
@@ -197,6 +193,10 @@ public class JobRequest {
     }
 
     public void complete(Long workerId, String afterImageUrl, String otp) {
+        complete(workerId, afterImageUrl, null, otp);
+    }
+
+    public void complete(Long workerId, String afterImageUrl, String idCardPhotoUrl, String otp) {
         verifyWorker(workerId);
         if (status != JobStatus.ASSIGNED && status != JobStatus.SCHEDULED
                 && status != JobStatus.IN_PROGRESS) {
@@ -214,6 +214,7 @@ public class JobRequest {
             }
         }
         this.afterImageUrl = afterImageUrl;
+        this.idCardPhotoUrl = idCardPhotoUrl;
         this.completionOtp = null;
         this.completionOtpExpiresAt = null;
         this.completedAt = Instant.now();

@@ -13,7 +13,7 @@ import java.time.LocalTime;
 import com.example.hostel_managment.demo.slot.domain.TimeSlot;
 
 public record JobResponse(Long id, Long customerId, Long workerId, String problemDescription, JobCategory category,
-        LocationType locationType, String block, Integer floor, String roomNumber, String areaName,
+        LocationType locationType, String block, Integer floor, String roomNumber,
         Urgency urgency, String contactNumber, String beforeImageUrl, JobStatus status,
         StudentConfirmation studentConfirmation, String afterImageUrl, String idCardPhotoUrl,
         NotSolvedReason notSolvedReason, String rejectionReason, Instant createdAt, Instant updatedAt,
@@ -23,7 +23,7 @@ public record JobResponse(Long id, Long customerId, Long workerId, String proble
     public static JobResponse from(JobRequest job) {
         return new JobResponse(job.getId(), job.getCustomerId(), job.getWorkerId(), job.getProblemDescription(),
                 job.getCategory(), job.getLocationType(), job.getBlock(), job.getFloor(),
-                job.getRoomNumber(), job.getAreaName(), job.getUrgency(), job.getContactNumber(),
+                job.getRoomNumber(), job.getUrgency(), job.getContactNumber(),
                 job.getBeforeImageUrl(), job.getStatus(), job.getStudentConfirmation(),
                 job.getAfterImageUrl(), job.getIdCardPhotoUrl(), job.getNotSolvedReason(),
                 job.getRejectionReason(), job.getCreatedAt(), job.getUpdatedAt(),
@@ -34,7 +34,7 @@ public record JobResponse(Long id, Long customerId, Long workerId, String proble
         JobResponse response = from(job);
         return new JobResponse(response.id(), response.customerId(), response.workerId(),
                 response.problemDescription(), response.category(), response.locationType(),
-                response.block(), response.floor(), response.roomNumber(), response.areaName(),
+                response.block(), response.floor(), response.roomNumber(),
                 response.urgency(), response.contactNumber(), response.beforeImageUrl(),
                 response.status(), response.studentConfirmation(), response.afterImageUrl(),
                 response.idCardPhotoUrl(), response.notSolvedReason(), response.rejectionReason(),

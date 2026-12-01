@@ -41,7 +41,8 @@ export default function StudentPage() {
       await createJobRequest({
         ...form,
         customerId: user.userId,
-        floor: form.floor ? Number(form.floor) : undefined,
+        floor: Number(form.floor),
+        roomNumber: form.roomNumber,
         contactNumber: form.contactNumber.trim() || undefined,
         beforeImageUrl,
       })
@@ -58,8 +59,8 @@ export default function StudentPage() {
       <label className="block text-sm font-semibold text-[#8aacac]">Description *<textarea className={ui.textarea} required value={form.problemDescription} onChange={(e) => update('problemDescription', e.target.value)} /></label>
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         <label className="text-sm font-semibold text-[#8aacac]">Block *<select className={ui.select} required value={form.block} onChange={(e) => { update('block', e.target.value); update('floor', ''); update('roomNumber', '') }}><option value="">Select block</option>{Object.keys(locations).map((block) => <option key={block}>{block}</option>)}</select></label>
-        <label className="text-sm font-semibold text-[#8aacac]">Floor *<select className={ui.select} required={form.locationType === 'ROOM'} value={form.floor} onChange={(e) => { update('floor', e.target.value); update('roomNumber', '') }}><option value="">Select floor</option>{(locations[form.block] || []).map((floor) => <option key={floor}>{floor}</option>)}</select></label>
-        <label className="text-sm font-semibold text-[#8aacac]">Room *<select className={ui.select} required={form.locationType === 'ROOM'} value={form.roomNumber} onChange={(e) => update('roomNumber', e.target.value)}><option value="">Select room</option>{rooms.map((room) => <option key={room}>{room}</option>)}</select></label>
+        <label className="text-sm font-semibold text-[#8aacac]">Floor *<select className={ui.select} required value={form.floor} onChange={(e) => { update('floor', e.target.value); update('roomNumber', '') }}><option value="">Select floor</option>{(locations[form.block] || []).map((floor) => <option key={floor}>{floor}</option>)}</select></label>
+        <label className="text-sm font-semibold text-[#8aacac]">Room *<select className={ui.select} required value={form.roomNumber} onChange={(e) => update('roomNumber', e.target.value)}><option value="">Select room</option>{rooms.map((room) => <option key={room}>{room}</option>)}</select></label>
         <label className="text-sm font-semibold text-[#8aacac]">Category *<select required className={ui.select} value={form.category} onChange={(e) => update('category', e.target.value)}>{['ELECTRICAL', 'PLUMBING', 'CARPENTRY', 'CLEANING', 'OTHER'].map((value) => <option key={value}>{value}</option>)}</select></label>
         <label className="text-sm font-semibold text-[#8aacac]">Urgent req *<select required className={ui.select} value={form.urgency} onChange={(e) => update('urgency', e.target.value)}><option value="NORMAL">No</option><option value="URGENT">Yes</option></select></label>
         <label className="text-sm font-semibold text-[#8aacac]">Contact number <span className="font-normal text-[#4a7070]">(optional)</span><input type="tel" className={ui.input} value={form.contactNumber} onChange={(e) => update('contactNumber', e.target.value)} /></label>
@@ -77,9 +78,9 @@ export default function StudentPage() {
 
     <section className={`${ui.card} mt-6 p-6`}>
       <h2 className={`${ui.display} text-3xl`}>My complaints</h2>
-      <div className="mt-4 space-y-3">{jobs.map((job) => <article className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4" key={job.id}>
+      <div className="mt-4 space-y-3">{jobs.length === 0 ? <p className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 text-sm text-[#6f9494]">No complaints yet. Submit an issue above to get started.</p> : jobs.map((job) => <article className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4" key={job.id}>
         <div className="flex items-start justify-between gap-3">
-          <div><h3 className="text-sm font-bold text-white">{job.problemDescription}</h3><p className="mt-1 text-xs text-[#6f9494]">{job.block}{job.roomNumber ? `, Room ${job.roomNumber}` : ''} · {job.urgency}</p></div>
+          <div><h3 className="text-sm font-bold text-white">{job.problemDescription}</h3><p className="mt-1 text-xs text-[#6f9494]">{job.block}{job.floor != null ? `, Floor ${job.floor}` : ''}{job.roomNumber ? `, Room ${job.roomNumber}` : ''} · {job.urgency}</p></div>
           <Badge kind={job.status}>{job.status}</Badge>
         </div>
         <div className="mt-3 border-l-2 border-[#e8c547]/30 pl-3 text-xs text-[#6f9494]">Submitted {job.createdAt ? new Date(job.createdAt).toLocaleString() : ''}{job.updatedAt && ` · Updated ${new Date(job.updatedAt).toLocaleString()}`}</div>

@@ -6,7 +6,6 @@ import com.example.hostel_managment.demo.entry.dto.RoomEntryLogResponse;
 import com.example.hostel_managment.demo.entry.repository.RoomEntryLogRepository;
 import com.example.hostel_managment.demo.job.domain.JobRequest;
 import com.example.hostel_managment.demo.job.domain.JobStatus;
-import com.example.hostel_managment.demo.job.domain.LocationType;
 import com.example.hostel_managment.demo.job.repository.JobRequestRepository;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -34,10 +33,6 @@ public class RoomEntryLogService {
                     "Room entry authorization is only available for urgent complaints");
         }
 
-        if (job.getLocationType() != LocationType.ROOM) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Room entry authorization requires a room complaint");
-        }
         if (job.getWorkerId() == null || !job.getWorkerId().equals(request.workerId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Worker is not assigned to this complaint");

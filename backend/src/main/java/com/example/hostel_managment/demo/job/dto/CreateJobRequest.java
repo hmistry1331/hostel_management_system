@@ -15,7 +15,6 @@ public record CreateJobRequest(
         @NotBlank @Size(max = 100) String block,
         Integer floor,
         @Size(max = 30) String roomNumber,
-        @Size(max = 120) String areaName,
         Urgency urgency,
         @Size(max = 30) String contactNumber,
         @Size(max = 500) String beforeImageUrl) {

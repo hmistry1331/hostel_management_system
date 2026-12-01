@@ -4,7 +4,9 @@ import { login, signup } from '../api/auth'
 import { rolePath, useAuthStore } from '../store/authStore'
 import { useLanguage } from '../store/languageStore'
 import { FontImport, ui } from '../components/ui'
+import GridBackground from '../components/ui/GridBackground'
 import { useTheme } from '../store/themeStore'
+import heroImage from '../assets/hero.png'
 
 export default function AuthPage() {
   const navigate = useNavigate()
@@ -30,9 +32,9 @@ export default function AuthPage() {
 
   return <main className="relative grid min-h-screen place-items-center overflow-hidden bg-[#020b0b] p-5 font-['DM_Sans'] text-white sm:p-8">
     <FontImport />
-    <img src="/images/hero.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-50" />
+    <img src={heroImage} alt="" className="absolute inset-0 h-full w-full object-cover opacity-50" />
     <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(6,20,20,.55)_0%,rgba(10,31,31,.45)_40%,rgba(6,20,20,.65)_100%)]" />
-    <div className="absolute inset-0 bg-[linear-gradient(rgba(232,197,71,.03)_1px,transparent_1px),linear-gradient(90deg,rgba(232,197,71,.03)_1px,transparent_1px)] bg-[size:60px_60px]" />
+    <GridBackground className="pointer-events-none absolute inset-0 !bg-transparent" />
     <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_40%,rgba(2,11,11,.1)_0%,rgba(2,11,11,.8)_100%)]" />
 
     <section className="relative z-10 w-full max-w-md rounded-2xl border border-white/10 bg-[#0d1a1a]/90 p-7 shadow-2xl shadow-black/50 backdrop-blur-md sm:p-9" style={{ animation: 'scRise .5s ease both' }}>

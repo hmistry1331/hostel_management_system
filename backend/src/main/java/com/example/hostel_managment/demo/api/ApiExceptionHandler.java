@@ -62,8 +62,8 @@ public class ApiExceptionHandler {
     @ExceptionHandler(Exception.class)
     ResponseEntity<Map<String, Object>> unexpected(Exception exception) {
         logger.error("Unhandled API error", exception);
-        String msg = exception.getMessage() != null ? exception.getMessage() : "An unexpected server error occurred.";
-        return response(HttpStatus.INTERNAL_SERVER_ERROR, msg, null);
+        return response(HttpStatus.INTERNAL_SERVER_ERROR,
+                "An unexpected server error occurred.", null);
     }
 
     private ResponseEntity<Map<String, Object>> response(HttpStatus status, String message,
@@ -76,13 +76,5 @@ public class ApiExceptionHandler {
             body.put("errors", errors);
         }
         return ResponseEntity.status(status).body(body);
-    }
-
-    private String rootMessage(Throwable exception) {
-        Throwable current = exception;
-        while (current.getCause() != null) {
-            current = current.getCause();
-        }
-        return current.getMessage() == null ? current.getClass().getSimpleName() : current.getMessage();
     }
 }

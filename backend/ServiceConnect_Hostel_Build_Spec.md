@@ -85,7 +85,7 @@ Your job on every task:
 
 | UI label | Role string | Typical user | Main capabilities |
 |---|---|---|---|
-| Student | `STUDENT` | Hostel resident | Report issue (room / common area), attach before-photo, pick preferred visit window, cancel/reschedule, confirm or reject completion, rate, upvote common-area issues |
+| Student | `STUDENT` | Hostel resident | Report room issues, attach before-photo, pick preferred visit window, cancel/reschedule, confirm or reject completion, rate |
 | Maintenance Staff | `WORKER` | Electrician, plumber, carpenter, cleaner | See today's schedule (room + block + icon), mark in-progress, upload after-photo + student ID photo, mark Solved / Not Solved (with reason) |
 | Supervisor | `ADMIN` | Hostel supervisor | See all complaints (sorted by block/floor), assign/reassign staff, manage worker schedules, act on behalf of staff without smartphones, authorize locked-room entry, view analytics, print daily sheets |
 
@@ -129,7 +129,7 @@ Your job on every task:
 ### 6.3 Modify
 | Area | From → To |
 |---|---|
-| Location | GPS → **Block + Floor + Room Number** (dropdowns) + **Location type** (`ROOM` / `COMMON_AREA`) |
+| Location | **Block + Floor + Room Number** (dropdowns) |
 | Assignment | Worker accepts from open feed → **Supervisor assigns** worker directly |
 | Status flow | `PENDING → ACCEPTED → QUOTE_RECEIVED → IN_PROGRESS → COMPLETED` → see Section 8 |
 | Worker view | Job feed by radius → **Daily schedule** (room, block, issue icon, time window) |
@@ -181,13 +181,13 @@ Your job on every task:
 | `id`, `customer_id`, `worker_id` (nullable), `problem_description`, `category`, `status`, `created_at`, `updated_at` | existing |
 | `before_image_url`, `after_image_url` | existing |
 | `block` (varchar), `floor` (int), `room_number` (varchar) | **new** — replaces `customer_location` |
-| `location_type` | **new** — `ROOM` \| `COMMON_AREA` |
+| `location_type` | **new** — `ROOM` |
 | `urgency` | **new** — `URGENT` \| `NORMAL` (default `NORMAL`) |
 | `contact_number` | **new** — worker can call before arriving |
 | `id_card_photo_url` | **new** — captured at completion; access restricted, tied to this record only |
 | `not_solved_reason` | **new** — enum, nullable (`ROOM_LOCKED`, `STUDENT_ABSENT`, `PARTS_UNAVAILABLE`, `OTHER`) |
 | `student_confirmation` | **new** — `PENDING` \| `CONFIRMED` \| `REJECTED`; `rejection_reason` text |
-| `upvote_count` | **new** — default 0 (common-area duplicates) |
+| `upvote_count` | **new** — default 0 |
 | `scheduled_slot_id` | **new** — FK → `time_slots` (nullable) |
 | `completed_at`, `escalated_at` | **new** — for analytics and escalation |
 | ~~`customer_latitude`, `customer_longitude`, `customer_city`, `customer_location`, `budget_amount`~~ | **drop** (`budget_amount` is a primitive `double` in the entity — update entity, DTOs, constructor, `toString`) |
@@ -251,10 +251,10 @@ Implementation notes:
 ## 9. Core flows
 
 ### A. Report an issue (Student)
-1. Pick **Location type** (My Room / Common Area) → Block → Floor → Room (not needed for common areas; use area name).
+1. Pick Block → Floor → Room.
 2. Choose category (manual, or **AI classify** suggestion via `/api/ai/classify`; AI may also suggest urgency).
 3. Describe issue; **upload before-photo (mandatory)**; add contact number; select urgency.
-4. System checks for **similar open complaints** (same block/floor/category/common area) and offers **upvote instead of duplicate**.
+4. System checks for similar open complaints in the same block, floor, and category.
 5. Submit → status `SUBMITTED` → supervisor notified.
 
 ### B. Assign & schedule
@@ -295,8 +295,7 @@ Grouped separately from room complaints; upvotes raise priority; supervisor hand
 |---|---|---|
 | `POST /jobs/create` | STUDENT | Create complaint (location, urgency, contact, before-photo) |
 | `GET /jobs/customer/{customerId}` | STUDENT | My complaints |
-| `GET /jobs/similar?block=&floor=&category=&locationType=` | STUDENT | Duplicate check |
-| `POST /jobs/{id}/upvote` | STUDENT | Upvote common-area complaint |
+| `GET /jobs/similar?block=&floor=&category=&locationType=ROOM` | STUDENT | Duplicate check |
 | `PUT /jobs/assign/{id}` (`workerId`) | ADMIN | Assign worker *(replaces `/accept`)* |
 | `PUT /jobs/status/{id}` | WORKER / ADMIN | Move status; body carries `notSolvedReason` when applicable |
 | `POST /jobs/{id}/complete` | WORKER / ADMIN | After-photo + ID photo → `COMPLETED` |

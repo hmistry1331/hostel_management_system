@@ -8,7 +8,6 @@ CREATE TABLE job_requests (
     block VARCHAR(100) NOT NULL,
     floor INT NULL,
     room_number VARCHAR(30) NULL,
-    area_name VARCHAR(120) NULL,
     urgency VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
     contact_number VARCHAR(30) NULL,
     before_image_url VARCHAR(500) NOT NULL,
@@ -23,7 +22,7 @@ CREATE TABLE job_requests (
     updated_at TIMESTAMP(6) NOT NULL,
     completed_at TIMESTAMP(6) NULL,
     scheduled_slot_id BIGINT NULL,
-    CONSTRAINT chk_job_location_type CHECK (location_type IN ('ROOM', 'COMMON_AREA')),
+    CONSTRAINT chk_job_location_type CHECK (location_type = 'ROOM'),
     CONSTRAINT chk_job_urgency CHECK (urgency IN ('NORMAL', 'URGENT')),
     INDEX idx_job_status_category_created (status, category, created_at),
     INDEX idx_job_customer_created (customer_id, created_at)

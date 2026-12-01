@@ -24,7 +24,7 @@ public class EmailService {
 
     public boolean sendOtpEmail(String toEmail, String studentName, Long jobId, String otp) {
         if (mailSender == null || fromEmail == null || fromEmail.isBlank()) {
-            logger.warn("Mail is not fully configured (MAIL_USERNAME is empty in .env). Email will not be sent. OTP: {}", otp);
+            logger.warn("Mail is not fully configured (MAIL_USERNAME is empty). Email will not be sent.");
             return false;
         }
 

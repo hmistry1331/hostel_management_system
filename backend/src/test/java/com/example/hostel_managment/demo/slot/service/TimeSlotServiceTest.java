@@ -91,7 +91,7 @@ class TimeSlotServiceTest {
 
     private JobRequest submittedJob() {
         return JobRequest.submitted(7L, "Broken fan", JobCategory.ELECTRICAL,
-                LocationType.ROOM, "B", 2, "204", null, null, null,
+                LocationType.ROOM, "B", 2, "204", null, null,
                 "https://example.test/before.jpg");
     }
 }

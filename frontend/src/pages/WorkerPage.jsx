@@ -70,7 +70,7 @@ export default function WorkerPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p className="text-sm font-bold text-[#e8c547]">{icons[job.category] || '🛠️'} {job.startTime ? `${job.startTime.slice(0, 5)}–${job.endTime.slice(0, 5)}` : 'Awaiting student time slot'} · {job.category}</p>
-          <h2 className={`${ui.display} mt-2 text-3xl leading-tight`}>{job.block}{job.roomNumber ? `, Room ${job.roomNumber}` : ''}</h2>
+          <h2 className={`${ui.display} mt-2 text-3xl leading-tight`}>{job.block}{job.floor != null ? `, Floor ${job.floor}` : ''}{job.roomNumber ? `, Room ${job.roomNumber}` : ''}</h2>
           <p className="mt-2 text-base text-[#6f9494]">{job.urgency}</p>
           {job.contactNumber?.trim() && <a className="mt-2 inline-block text-base font-bold text-[#e8c547] hover:text-[#d4b33e]" href={`tel:${job.contactNumber.trim()}`}>Call student: {job.contactNumber.trim()}</a>}
         </div>

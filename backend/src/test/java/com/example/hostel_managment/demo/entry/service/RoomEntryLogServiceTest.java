@@ -57,7 +57,7 @@ class RoomEntryLogServiceTest {
     @Test
     void rejectsEntryAuthorizationForNormalComplaint() {
         JobRequest job = JobRequest.submitted(7L, "Broken tap", JobCategory.PLUMBING,
-                LocationType.ROOM, "B", 2, "204", null, Urgency.NORMAL, null,
+                LocationType.ROOM, "B", 2, "204", Urgency.NORMAL, null,
                 "https://example.test/before.jpg");
         job.assignTo(3L);
         job.schedule(8L);
@@ -83,7 +83,7 @@ class RoomEntryLogServiceTest {
 
     private JobRequest urgentScheduledJob() {
         JobRequest job = JobRequest.submitted(7L, "Live electrical wire", JobCategory.ELECTRICAL,
-                LocationType.ROOM, "B", 2, "204", null, Urgency.URGENT, null,
+                LocationType.ROOM, "B", 2, "204", Urgency.URGENT, null,
                 "https://example.test/before.jpg");
         job.assignTo(3L);
         job.schedule(8L);

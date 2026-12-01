@@ -43,7 +43,7 @@ public class JobRequestController {
             @AuthenticationPrincipal AuthenticatedUser user) {
         CreateJobRequest authenticatedRequest = new CreateJobRequest(user.userId(),
                 request.problemDescription(), request.category(), request.locationType(),
-                request.block(), request.floor(), request.roomNumber(), request.areaName(),
+                request.block(), request.floor(), request.roomNumber(),
                 request.urgency(), request.contactNumber(), request.beforeImageUrl());
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(authenticatedRequest));
     }

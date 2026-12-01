@@ -14,6 +14,7 @@ import com.example.hostel_managment.demo.job.dto.NotSolvedJobRequest;
 import com.example.hostel_managment.demo.job.dto.RejectCompletionRequest;
 import com.example.hostel_managment.demo.job.repository.JobRequestRepository;
 import com.example.hostel_managment.demo.slot.service.TimeSlotService;
+import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,6 +69,20 @@ class JobCompletionServiceTest {
     }
 
     @Test
+    void requiresTheOtpWhenOneWasIssuedInsteadOfAcceptingAnIdPhotoUrl() {
+        JobRequest job = assignedAndScheduledJob();
+        job.setCompletionOtp("123456", Instant.now().plusSeconds(900));
+        when(repository.findById(12L)).thenReturn(Optional.of(job));
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> service.complete(12L, 3L,
+                        new CompleteJobRequest("https://example.test/after.jpg",
+                                "https://example.test/id.jpg")));
+
+        assertEquals(400, exception.getStatusCode().value());
+    }
+
+    @Test
     void marksJobNotSolvedWithReason() {
         JobRequest job = assignedAndScheduledJob();
         job.start(3L);
@@ -96,7 +111,7 @@ class JobCompletionServiceTest {
 
     private JobRequest assignedAndScheduledJob() {
         JobRequest job = JobRequest.submitted(7L, "Broken tap", JobCategory.PLUMBING,
-                LocationType.ROOM, "B", 2, "204", null, null, null,
+                LocationType.ROOM, "B", 2, "204", null, null,
                 "https://example.test/before.jpg");
         job.assignTo(3L);
         job.schedule(8L);

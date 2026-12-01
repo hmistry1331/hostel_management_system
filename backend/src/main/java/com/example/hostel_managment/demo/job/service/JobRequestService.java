@@ -66,7 +66,7 @@ public class JobRequestService {
                 : request.contactNumber().trim();
         JobRequest job = JobRequest.submitted(request.customerId(), request.problemDescription(),
                 request.category(), request.locationType(), request.block(), request.floor(),
-                request.roomNumber(), request.areaName(),
+                request.roomNumber(),
                 request.urgency() == null ? Urgency.NORMAL : request.urgency(),
                 contactNumber, request.beforeImageUrl());
         return response(repository.save(job));
@@ -127,8 +127,8 @@ public class JobRequestService {
     @Transactional
     public JobResponse complete(Long jobId, Long workerId, CompleteJobRequest request) {
         JobRequest job = findJob(jobId);
-        String otpOrId = request.otp() != null && !request.otp().isBlank() ? request.otp() : request.idCardPhotoUrl();
-        update(job, () -> job.complete(workerId, request.afterImageUrl(), otpOrId));
+        update(job, () -> job.complete(workerId, request.afterImageUrl(),
+                request.idCardPhotoUrl(), request.otp()));
         return response(job);
     }
 
@@ -146,34 +146,25 @@ public class JobRequestService {
         String otp = String.format("%06d", new SecureRandom().nextInt(1_000_000));
         job.setCompletionOtp(otp, Instant.now().plus(Duration.ofMinutes(15)));
 
-        String studentEmail = "student@hostel.edu";
-        String studentName = "Student";
-        if (appUserRepository != null && job.getCustomerId() != null) {
-            AppUser student = appUserRepository.findById(job.getCustomerId()).orElse(null);
-            if (student != null) {
-                studentEmail = student.getEmail();
-                studentName = student.getName();
-            }
+        if (appUserRepository == null || job.getCustomerId() == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Student account could not be resolved");
+        }
+        AppUser student = appUserRepository.findById(job.getCustomerId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Complaint student account not found"));
+
+        if (emailService == null || !emailService.sendOtpEmail(
+                student.getEmail(), student.getName(), jobId, otp)) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Completion OTP could not be sent. Please try again.");
         }
 
-        // Print prominently to server logs for verification and monitoring
-        System.out.println("=================================================");
-        System.out.println("📧 [COMPLETION OTP SENT] Student: " + studentName + " (" + studentEmail + ")");
-        System.out.println("👉 Job ID: #" + jobId + " | OTP: " + otp + " (Valid for 15 mins)");
-        System.out.println("=================================================");
-
-        boolean emailSent = false;
-        if (emailService != null) {
-            emailSent = emailService.sendOtpEmail(studentEmail, studentName, jobId, otp);
-        }
-
-        String masked = maskEmail(studentEmail);
+        String masked = maskEmail(student.getEmail());
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("success", true);
-        result.put("message", emailSent
-                ? "OTP sent to student email (" + masked + ")"
-                : "OTP sent to student email (" + masked + ")");
-        result.put("emailSent", emailSent);
+        result.put("message", "OTP sent to student email (" + masked + ")");
+        result.put("emailSent", true);
         result.put("studentEmail", masked);
         return result;
     }
@@ -232,14 +223,9 @@ public class JobRequestService {
     }
 
     private void validateLocation(CreateJobRequest request) {
-        if (request.locationType() == LocationType.ROOM
-                && (request.floor() == null || isBlank(request.roomNumber()))) {
+        if (request.floor() == null || isBlank(request.roomNumber())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Room complaints require floor and room number");
-        }
-        if (request.locationType() == LocationType.COMMON_AREA && isBlank(request.areaName())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Common-area complaints require an area name");
         }
     }
 
