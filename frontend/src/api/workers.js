@@ -7,7 +7,9 @@ export const assignJobRequest = (jobId, workerId) => apiClient.post(`/admin/jobs
 export const getAvailableSlots = (jobId, from, to) => apiClient.get('/slots/available', { params: { jobId, from, to } })
 export const bookSlot = (slotId, jobId) => apiClient.post(`/slots/${slotId}/book`, { jobId })
 export const cancelSlot = (slotId) => apiClient.put(`/slots/${slotId}/cancel`)
-export const getLocations = () => apiClient.get('/locations')
+export const getLocations = (parentId) => apiClient.get('/locations', {
+  params: parentId == null ? undefined : { parentId },
+})
 
-// Add a function to create a new worker (admin only)
+// Add a function to create a new worker (supervisor only)
 export const createWorker = (payload) => apiClient.post('/admin/workers', payload);

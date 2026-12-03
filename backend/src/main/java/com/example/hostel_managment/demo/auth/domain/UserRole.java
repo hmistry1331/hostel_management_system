@@ -3,5 +3,6 @@ package com.example.hostel_managment.demo.auth.domain;
 public enum UserRole {
     STUDENT,
     WORKER,
-    ADMIN
+    ADMIN,
+    SYSTEM_HEAD
 }

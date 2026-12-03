@@ -3,7 +3,6 @@ package com.example.hostel_managment.demo.job.repository;
 import com.example.hostel_managment.demo.job.domain.JobCategory;
 import com.example.hostel_managment.demo.job.domain.JobRequest;
 import com.example.hostel_managment.demo.job.domain.JobStatus;
-import com.example.hostel_managment.demo.job.domain.LocationType;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,25 +13,30 @@ import org.springframework.data.repository.query.Param;
 
 public interface JobRequestRepository extends JpaRepository<JobRequest, Long> {
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select job from JobRequest job where job.id = :id")
-    java.util.Optional<JobRequest> findByIdForUpdate(@Param("id") Long id);
-
     List<JobRequest> findAllByOrderByCreatedAtDesc();
 
-    List<JobRequest> findByStatusInOrderByCreatedAtDesc(Collection<JobStatus> statuses);
+    List<JobRequest> findByCollegeIsNull();
 
-    List<JobRequest> findByCustomerIdOrderByCreatedAtDesc(Long customerId);
+    List<JobRequest> findByCollegeIdOrderByCreatedAtDesc(Long collegeId);
 
-    java.util.Optional<JobRequest> findByIdAndWorkerId(Long id, Long workerId);
+    List<JobRequest> findByCustomerIdAndCollegeIdOrderByCreatedAtDesc(Long customerId, Long collegeId);
 
-    List<JobRequest> findByWorkerIdAndStatusInOrderByCreatedAtDesc(
-            Long workerId, Collection<JobStatus> statuses);
+    List<JobRequest> findByWorkerIdAndCollegeIdAndStatusInOrderByCreatedAtDesc(
+            Long workerId, Long collegeId, Collection<JobStatus> statuses);
 
-    List<JobRequest> findByWorkerIdAndStatusInAndScheduledSlotIdIsNullOrderByCreatedAtDesc(
-            Long workerId, Collection<JobStatus> statuses);
+    java.util.Optional<JobRequest> findByIdAndWorkerIdAndCollegeId(Long id, Long workerId, Long collegeId);
 
-    List<JobRequest> findByBlockAndFloorAndCategoryAndLocationTypeAndStatusInOrderByUrgencyDescCreatedAtAsc(
-            String block, Integer floor, JobCategory category, LocationType locationType,
+    java.util.Optional<JobRequest> findByIdAndCollegeId(Long id, Long collegeId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select job from JobRequest job where job.id = :id and job.college.id = :collegeId")
+    java.util.Optional<JobRequest> findByIdAndCollegeIdForUpdate(
+            @Param("id") Long id, @Param("collegeId") Long collegeId);
+
+    List<JobRequest> findByWorkerIdAndCollegeIdAndStatusInAndScheduledSlotIdIsNullOrderByCreatedAtDesc(
+            Long workerId, Long collegeId, Collection<JobStatus> statuses);
+
+    List<JobRequest> findByLocation_IdAndCollegeIdAndCategoryAndStatusInOrderByUrgencyDescCreatedAtAsc(
+            Long locationId, Long collegeId, JobCategory category,
             Collection<JobStatus> statuses);
 }

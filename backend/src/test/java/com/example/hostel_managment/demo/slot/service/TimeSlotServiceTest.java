@@ -50,11 +50,11 @@ class TimeSlotServiceTest {
         job.assignTo(3L);
         TimeSlot slot = new TimeSlot(3L, LocalDate.of(2027, 10, 26),
                 LocalTime.of(14, 0), LocalTime.of(15, 0));
-        when(jobRepository.findByIdForUpdate(12L)).thenReturn(Optional.of(job));
+        when(jobRepository.findByIdAndCollegeIdForUpdate(12L, 1L)).thenReturn(Optional.of(job));
         when(slotRepository.findById(8L)).thenReturn(Optional.of(slot));
         when(slotRepository.bookIfAvailable(8L, 12L)).thenReturn(1);
 
-        var response = service.book(8L, new BookSlotRequest(12L), 7L);
+        var response = service.book(8L, new BookSlotRequest(12L), 7L, 1L);
 
         assertEquals(true, response.booked());
         assertEquals(12L, response.jobId());
@@ -68,12 +68,12 @@ class TimeSlotServiceTest {
         job.assignTo(3L);
         TimeSlot slot = new TimeSlot(3L, LocalDate.of(2027, 10, 26),
                 LocalTime.of(14, 0), LocalTime.of(15, 0));
-        when(jobRepository.findByIdForUpdate(12L)).thenReturn(Optional.of(job));
+        when(jobRepository.findByIdAndCollegeIdForUpdate(12L, 1L)).thenReturn(Optional.of(job));
         when(slotRepository.findById(8L)).thenReturn(Optional.of(slot));
         when(slotRepository.bookIfAvailable(8L, 12L)).thenReturn(0);
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> service.book(8L, new BookSlotRequest(12L), 7L));
+                () -> service.book(8L, new BookSlotRequest(12L), 7L, 1L));
 
         assertEquals(409, exception.getStatusCode().value());
     }
@@ -81,10 +81,10 @@ class TimeSlotServiceTest {
     @Test
     void checksComplaintOwnershipBeforeStatus() {
         JobRequest job = submittedJob();
-        when(jobRepository.findByIdForUpdate(12L)).thenReturn(Optional.of(job));
+        when(jobRepository.findByIdAndCollegeIdForUpdate(12L, 1L)).thenReturn(Optional.of(job));
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> service.book(8L, new BookSlotRequest(12L), 99L));
+                () -> service.book(8L, new BookSlotRequest(12L), 99L, 1L));
 
         assertEquals(403, exception.getStatusCode().value());
     }

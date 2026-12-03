@@ -32,7 +32,9 @@ public class JwtTokenService {
         String header = encode("{\"alg\":\"HS256\",\"typ\":\"JWT\"}");
         String payload = encode("{\"sub\":" + user.getId() + ",\"role\":\"" + user.getRole()
                 + "\",\"name\":\"" + escape(user.getName()) + "\",\"workerId\":"
-                + (workerId == null ? "null" : workerId) + ",\"exp\":" + expiresAt + "}");
+                + (workerId == null ? "null" : workerId) + ",\"collegeId\":"
+                + (user.getCollege() == null ? "null" : user.getCollege().getId())
+                + ",\"exp\":" + expiresAt + "}");
         String unsigned = header + "." + payload;
         return unsigned + "." + sign(unsigned);
     }
@@ -53,7 +55,8 @@ public class JwtTokenService {
             String role = text(payload, "role");
             String name = text(payload, "name");
             Long workerId = nullableNumber(payload, "workerId");
-            return new AuthenticatedUser(userId, workerId, UserRole.valueOf(role), name);
+            Long collegeId = nullableNumber(payload, "collegeId");
+            return new AuthenticatedUser(userId, workerId, UserRole.valueOf(role), name, collegeId);
         } catch (RuntimeException exception) {
             return null;
         }

@@ -47,31 +47,37 @@ public class WorkerController {
 
     @PostMapping("/admin/staff")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<WorkerResponse> createStaff(@Valid @RequestBody CreateStaffRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(authService.createStaff(request));
+    public ResponseEntity<WorkerResponse> createStaff(@Valid @RequestBody CreateStaffRequest request,
+            @AuthenticationPrincipal AuthenticatedUser user) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(authService.createStaff(request, user.collegeId()));
     }
 
     @PostMapping("/admin/workers")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<WorkerResponse> register(@Valid @RequestBody CreateWorkerRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.register(request));
+    public ResponseEntity<WorkerResponse> register(@Valid @RequestBody CreateWorkerRequest request,
+            @AuthenticationPrincipal AuthenticatedUser user) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(service.register(request, user.collegeId()));
     }
 
     @GetMapping("/admin/workers/available")
     @PreAuthorize("hasRole('ADMIN')")
-    public List<WorkerResponse> availableWorkers() {
-        return service.availableWorkers();
+    public List<WorkerResponse> availableWorkers(@AuthenticationPrincipal AuthenticatedUser user) {
+        return service.availableWorkers(user.collegeId());
     }
 
     @PostMapping("/admin/jobs/{jobId}/assign")
     @PreAuthorize("hasRole('ADMIN')")
-    public JobResponse assign(@PathVariable Long jobId, @RequestParam Long workerId) {
-        return service.assign(jobId, workerId);
+    public JobResponse assign(@PathVariable Long jobId, @RequestParam Long workerId,
+            @AuthenticationPrincipal AuthenticatedUser user) {
+        return service.assign(jobId, workerId, user.collegeId());
     }
 
     @PostMapping(value = "/admin/staff/import", consumes = "multipart/form-data")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Map<String, Object>> importStaffCsv(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<Map<String, Object>> importStaffCsv(@RequestParam("file") MultipartFile file,
+            @AuthenticationPrincipal AuthenticatedUser user) {
         if (file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CSV file is empty");
         }
@@ -109,7 +115,7 @@ public class WorkerController {
                     PreferredLanguage lang = PreferredLanguage.valueOf(cols[8].trim().toUpperCase());
                     CreateStaffRequest req = new CreateStaffRequest(name, email, password, trade,
                             expYears, true, shiftStart, shiftEnd, workingDays, 60, true, false, lang);
-                    authService.createStaff(req);
+                    authService.createStaff(req, user.collegeId());
                     created.add(email);
                 } catch (ResponseStatusException rse) {
                     errors.add("Row " + row + " (" + cols[1].trim() + "): " + rse.getReason());
@@ -137,13 +143,13 @@ public class WorkerController {
         if (user.workerId() == null) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Worker profile is required");
         }
-        return service.schedule(user.workerId(), LocalDate.now());
+        return service.schedule(user.workerId(), LocalDate.now(), user.collegeId());
     }
 
     @GetMapping("/admin/schedule/today")
     @PreAuthorize("hasRole('ADMIN')")
-    public List<WorkerScheduleResponse> adminToday() {
-        return service.supervisorSchedule(LocalDate.now());
+    public List<WorkerScheduleResponse> adminToday(@AuthenticationPrincipal AuthenticatedUser user) {
+        return service.supervisorSchedule(LocalDate.now(), user.collegeId());
     }
 
     private String[] parseCsvLine(String line) {

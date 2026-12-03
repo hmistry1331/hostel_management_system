@@ -32,8 +32,9 @@ public class TimeSlotController {
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<TimeSlotResponse> create(@Valid @RequestBody CreateSlotRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
+    public ResponseEntity<TimeSlotResponse> create(@Valid @RequestBody CreateSlotRequest request,
+            @AuthenticationPrincipal AuthenticatedUser user) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request, user.collegeId()));
     }
 
     @GetMapping("/available")
@@ -41,7 +42,7 @@ public class TimeSlotController {
     public List<TimeSlotResponse> available(@RequestParam Long jobId,
             @RequestParam java.time.LocalDate from, @RequestParam java.time.LocalDate to,
             @AuthenticationPrincipal AuthenticatedUser user) {
-        return service.available(jobId, from, to, user.userId());
+        return service.available(jobId, from, to, user.userId(), user.collegeId());
     }
 
     @PostMapping("/{slotId}/book")
@@ -49,14 +50,14 @@ public class TimeSlotController {
     public TimeSlotResponse book(@PathVariable Long slotId,
             @Valid @RequestBody BookSlotRequest request,
             @AuthenticationPrincipal AuthenticatedUser user) {
-        return service.book(slotId, request, user.userId());
+        return service.book(slotId, request, user.userId(), user.collegeId());
     }
 
     @PutMapping("/{slotId}/cancel")
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<Void> cancel(@PathVariable Long slotId,
             @AuthenticationPrincipal AuthenticatedUser user) {
-        service.cancel(slotId, user.userId());
+        service.cancel(slotId, user.userId(), user.collegeId());
         return ResponseEntity.noContent().build();
     }
 }

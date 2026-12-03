@@ -11,7 +11,7 @@ export default function OverviewPage({ jobs, staff }) {
   const stats = [['clipboard', 'Open requests', openRequests, 'Active'], ['chart', 'Completed', completed, 'Resolved'], ['users', 'Staff on duty', onDuty, 'Available now']]
 
   return <Shell max="max-w-[1440px]">
-    <PageHeader crumb="Admin workspace" title="Operations overview" text="Monitor requests, workers, and hostel maintenance activity." />
+    <PageHeader crumb="Supervisor workspace" title="Operations overview" text="Monitor requests, workers, and hostel maintenance activity." />
 
     <section className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
       {stats.map(([icon, label, value, trend]) => <div className={`${ui.card} flex items-start gap-3.5 p-4 sm:p-5`} key={label}>

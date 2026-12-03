@@ -34,7 +34,8 @@ public class RoomEntryLogController {
     public ResponseEntity<RoomEntryLogResponse> authorize(@PathVariable Long jobId,
             @Valid @RequestBody AuthorizeRoomEntryRequest request,
             @AuthenticationPrincipal AuthenticatedUser user) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.authorize(jobId, request, user.userId()));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(service.authorize(jobId, request, user.userId(), user.collegeId()));
     }
 
     @GetMapping("/{jobId}/entry-log")
@@ -42,21 +43,21 @@ public class RoomEntryLogController {
     public List<RoomEntryLogResponse> findForJob(@PathVariable Long jobId,
             @AuthenticationPrincipal AuthenticatedUser user) {
         return user.role() == UserRole.WORKER
-                ? service.findForWorker(jobId, user.workerId())
-                : service.findForJob(jobId);
+                ? service.findForWorker(jobId, user.workerId(), user.collegeId())
+                : service.findForJob(jobId, user.collegeId());
     }
 
     @PutMapping("/entry-log/{logId}/exit")
     @PreAuthorize("hasRole('WORKER')")
     public RoomEntryLogResponse markExited(@PathVariable Long logId,
             @AuthenticationPrincipal AuthenticatedUser user) {
-        return service.markExited(logId, user.workerId());
+        return service.markExited(logId, user.workerId(), user.collegeId());
     }
 
     @PutMapping("/entry-log/{logId}/keys-returned")
     @PreAuthorize("hasRole('WORKER')")
     public RoomEntryLogResponse markKeysReturned(@PathVariable Long logId,
             @AuthenticationPrincipal AuthenticatedUser user) {
-        return service.markKeysReturned(logId, user.workerId());
+        return service.markKeysReturned(logId, user.workerId(), user.collegeId());
     }
 }

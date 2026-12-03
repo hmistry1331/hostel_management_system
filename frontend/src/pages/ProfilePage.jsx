@@ -1,7 +1,7 @@
 import { useAuthStore } from '../store/authStore'
 import { Shell, PageHeader, ui } from '../components/ui'
 
-const roleLabels = { STUDENT: 'Student', WORKER: 'Maintenance staff', ADMIN: 'Supervisor' }
+const roleLabels = { STUDENT: 'Student', WORKER: 'Maintenance staff', ADMIN: 'Supervisor', SYSTEM_HEAD: 'System head' }
 
 export default function ProfilePage() {
   const user = useAuthStore((state) => state.user)
@@ -9,6 +9,7 @@ export default function ProfilePage() {
     ['Full name', user?.name || '—'],
     ['Email', user?.email || 'Email is not included in the login response'],
     ['Role', roleLabels[user?.role] || user?.role || '—'],
+    ...(user?.collegeName ? [['College', user.collegeName]] : []),
     ['User ID', user?.userId || '—'],
     ...(user?.workerId ? [['Worker ID', user.workerId]] : []),
   ]

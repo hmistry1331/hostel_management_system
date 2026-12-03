@@ -87,9 +87,10 @@ Your job on every task:
 |---|---|---|---|
 | Student | `STUDENT` | Hostel resident | Report room issues, attach before-photo, pick preferred visit window, cancel/reschedule, confirm or reject completion, rate |
 | Maintenance Staff | `WORKER` | Electrician, plumber, carpenter, cleaner | See today's schedule (room + block + icon), mark in-progress, upload after-photo + student ID photo, mark Solved / Not Solved (with reason) |
-| Supervisor | `ADMIN` | Hostel supervisor | See all complaints (sorted by block/floor), assign/reassign staff, manage worker schedules, act on behalf of staff without smartphones, authorize locked-room entry, view analytics, print daily sheets |
+| Supervisor | `ADMIN` | College hostel supervisor | See and manage only their college's complaints, staff, schedules, and room-entry logs |
+| System head | `SYSTEM_HEAD` | Application operator | Import colleges and generate their location hierarchies; one account provisioned from deployment configuration |
 
-**Role-model note (open):** the hostel supervisor mapped onto the existing `ADMIN` role (no new role). The supervisor reported that assignment is actually done by the college **maintenance team**; who exactly holds the "assign" permission is to be finalized (see Section 18). Build the assign endpoint behind `hasRole("ADMIN")` for now so it can be re-pointed easily.
+Students and supervisors select a registered college during signup. College identity is part of the authenticated context, and all operational data is scoped to it. Public signup cannot create a system-head account.
 
 **Staff without smartphones:** such workers are registered **in person** by the supervisor, who manages their assignments and status updates on their behalf (`managed_by_supervisor = true`; no login required).
 
@@ -129,7 +130,7 @@ Your job on every task:
 ### 6.3 Modify
 | Area | From → To |
 |---|---|
-| Location | **Block + Floor + Room Number** (dropdowns) |
+| Location | **College-specific hierarchy** (Wing → optional Subwing → Floor → Room dropdowns) |
 | Assignment | Worker accepts from open feed → **Supervisor assigns** worker directly |
 | Status flow | `PENDING → ACCEPTED → QUOTE_RECEIVED → IN_PROGRESS → COMPLETED` → see Section 8 |
 | Worker view | Job feed by radius → **Daily schedule** (room, block, issue icon, time window) |
@@ -141,7 +142,7 @@ Your job on every task:
 
 **P0 — Core (roadmap Weeks 1–12)**
 1. **Time-slot booking** *(most important feature — give it the most time)*
-2. Room number + block + floor (replaces GPS)
+2. Select a leaf location from the student's college hierarchy (replaces GPS)
 3. Urgency level (`URGENT` / `NORMAL`)
 4. New hostel status flow
 5. Worker daily schedule view
@@ -216,8 +217,20 @@ notifications(id, user_id, type, title, body, job_id, is_read, created_at)
 ```
 Optional on `users`: `preferred_language`, `invalid_complaint_count` (strike system, P2).
 
-### 7.4 Hostel location catalog
-Replace `GujaratLocationCatalog` with a `HostelLocationCatalog` (blocks → floors → rooms) that feeds the dropdowns and validates submitted values.
+### 7.4 Multi-college location hierarchy
+The single system head imports one row per college using
+`College Name,Number of Wings,Number of Floors,Number of Rooms` and optional
+`Number of Subwings`. Floor and room counts apply beneath each parent;
+subwing count applies per wing. Wings use alphabetic labels (A, B, …); optional
+subwings are numeric (A1, A2, …). No subwing rows are generated when the count
+is blank or zero, so the student UI skips that selection level.
+
+The importer previews and validates the whole CSV before saving, only adds or
+updates generated locations, and rejects count reductions to avoid removing
+locations with complaint history. Students and supervisors may sign up only
+against registered colleges. Legacy users, workers, and complaints are
+associated with DAIICT, which must be imported by the system head before those
+accounts can log in.
 
 ---
 
@@ -251,10 +264,10 @@ Implementation notes:
 ## 9. Core flows
 
 ### A. Report an issue (Student)
-1. Pick Block → Floor → Room.
+1. Pick a location through the hierarchy configured for the student's college.
 2. Choose category (manual, or **AI classify** suggestion via `/api/ai/classify`; AI may also suggest urgency).
 3. Describe issue; **upload before-photo (mandatory)**; add contact number; select urgency.
-4. System checks for similar open complaints in the same block, floor, and category.
+4. System checks for similar open complaints at the same location and category.
 5. Submit → status `SUBMITTED` → supervisor notified.
 
 ### B. Assign & schedule
@@ -265,7 +278,7 @@ Implementation notes:
 5. Student may cancel/reschedule until **2 hours before**; later cancellations set a penalty flag.
 
 ### C. Visit & completion
-1. Worker (or supervisor on their behalf) sees today's schedule: *Room 204, Block B — 🔌 Electrical — 10:00–11:00*.
+1. Worker (or supervisor on their behalf) sees today's schedule: *Wing B / Floor 1 / Room 204 — Electrical — 10:00–11:00*.
 2. Worker may call the student (contact number shown). Grace period: **wait 10 minutes**.
 3. If student/room unavailable → mark `NOT_SOLVED` with reason (e.g. `ROOM_LOCKED`) → job returns for re-scheduling.
 4. If fixed → upload **after-photo + student ID-card photo** → `COMPLETED`.
@@ -369,7 +382,7 @@ Grouped separately from room complaints; upvotes raise priority; supervisor hand
 | Event | Recipient |
 |---|---|
 | New complaint submitted | Supervisor |
-| Complaint assigned | Student; Worker (push or **SMS**: "Room 204, Block B, Electrical, student available 2 PM") |
+| Complaint assigned | Student; Worker (push or **SMS** with the college-specific location and issue details) |
 | Slot booked / rescheduled / cancelled | Worker, Student, Supervisor |
 | Day-before visit & **1 hour before** slot | Student ("Worker coming at 2 PM — available?") and Worker |
 | Marked completed | Student (confirm / reject) |
@@ -387,7 +400,7 @@ Grouped separately from room complaints; upvotes raise priority; supervisor hand
 | 2 | Hostel Wi-Fi slow/down | PWA with cached data · offline complaint form that syncs later · paper register as emergency backup only | P1 |
 | 3 | Student booked slot but has an emergency lecture | Reminder 1 h before · free cancel/reschedule until 2 h before (then penalty flag) · worker waits 10 min and can call student | P1 |
 | 4 | Worker marks complete without fixing | Mandatory after-photo + ID photo · student confirm/reject · ratings; low ratings flagged to supervisor | P0/P1 |
-| 5 | 10 students report the same corridor light | Similar-complaint check + **upvote** · "My Room" vs "Common Area" split | P0 |
+| 5 | 10 students report the same corridor light | Similar-complaint check and upvotes for the selected location | P0 |
 | 6 | Staff speak only Gujarati/Hindi | Language toggle · icon-based worker view · (stretch) voice notes | P1 |
 | 7 | Fake/outdated complaint wastes a visit | Mandatory before-photo · (stretch) 3-strike flag | P0 / P2 |
 | 8 | Worker on leave, jobs stuck | Supervisor reassignment + notification · urgent auto-escalation at 24 h | P1 |
@@ -427,7 +440,7 @@ Grouped separately from room complaints; upvotes raise priority; supervisor hand
 | Weeks | Focus | Outcome |
 |---|---|---|
 | 1 | Adapt existing features: remove GPS, remove budget, remove quotes → direct assignment, add urgency | Basic hostel flow runs |
-| 2 | Room/Block/Floor fields, admin list sorted by block/floor, worker view without GPS | Location model done |
+| 2 | College-specific location hierarchy, supervisor list, worker view without GPS | Location model done |
 | 3 | `JobStatus` enum + new status flow, service checks, frontend badges | Hostel statuses live |
 | 4 | End-to-end testing + bug fixes + field-name updates | **Demo-able base version** |
 | 5 | Time-slot backend (table, entity, repo, service, endpoints, atomic booking) | Slot API |
@@ -461,7 +474,6 @@ This section describes the current `com.example.hostel_managment.demo` backend o
 
 ## 18. Open items
 
-- Who holds the **assign** permission in practice (hostel supervisor vs. maintenance team/head) → decides whether a separate role/scope is needed beyond `ADMIN`.
 - SMS gateway provider and cost for staff notifications.
 - Whether FCM is called directly from Spring Boot or routed through n8n (keep behind `NotificationService` either way).
 - Slot length (e.g. 30/60 min) and how many days ahead students can book.

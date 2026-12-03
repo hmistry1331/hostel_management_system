@@ -5,5 +5,5 @@ CREATE TABLE app_users (
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(20) NOT NULL,
     created_at TIMESTAMP(6) NOT NULL,
-    CONSTRAINT chk_app_user_role CHECK (role IN ('STUDENT', 'WORKER'))
+    CONSTRAINT chk_app_user_role CHECK (role IN ('STUDENT', 'WORKER', 'ADMIN', 'SYSTEM_HEAD'))
 );

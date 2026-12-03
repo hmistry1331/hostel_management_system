@@ -8,5 +8,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface WorkerRepository extends JpaRepository<Worker, Long> {
     Optional<Worker> findByUserId(Long userId);
 
-    List<Worker> findByAvailableTrueOrderByNameAsc();
+    List<Worker> findByCollegeIsNull();
+
+    List<Worker> findByCollegeIdAndAvailableTrueOrderByNameAsc(Long collegeId);
+
+    List<Worker> findByCollegeId(Long collegeId);
+
+    java.util.Optional<Worker> findByIdAndCollegeId(Long id, Long collegeId);
 }

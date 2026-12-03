@@ -1,5 +1,7 @@
 package com.example.hostel_managment.demo.job.domain;
 
+import com.example.hostel_managment.demo.college.domain.College;
+import com.example.hostel_managment.demo.location.domain.HostelLocation;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -7,6 +9,9 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -66,12 +71,6 @@ public class JobRequest {
     @Column(name = "id_card_photo_url", length = 500)
     private String idCardPhotoUrl;
 
-    @Column(name = "completion_otp", length = 10)
-    private String completionOtp;
-
-    @Column(name = "completion_otp_expires_at")
-    private Instant completionOtpExpiresAt;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "not_solved_reason", length = 30)
     private NotSolvedReason notSolvedReason;
@@ -102,6 +101,14 @@ public class JobRequest {
     @Column(name = "scheduled_slot_id")
     private Long scheduledSlotId;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "college_id")
+    private College college;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "location_id")
+    private HostelLocation location;
+
     protected JobRequest(Long customerId, String problemDescription, JobCategory category,
             LocationType locationType, String block, Integer floor, String roomNumber,
             Urgency urgency, String contactNumber, String beforeImageUrl) {
@@ -124,6 +131,24 @@ public class JobRequest {
             Urgency urgency, String contactNumber, String beforeImageUrl) {
         return new JobRequest(customerId, problemDescription, category, locationType, block, floor,
                 roomNumber, urgency, contactNumber, beforeImageUrl);
+    }
+
+    public static JobRequest submittedAt(Long customerId, String problemDescription, JobCategory category,
+            College college, HostelLocation location, Urgency urgency, String contactNumber, String beforeImageUrl) {
+        JobRequest job = new JobRequest(customerId, problemDescription, category, LocationType.ROOM,
+                location.getName(), null, location.getName(), urgency, contactNumber, beforeImageUrl);
+        job.college = college;
+        job.location = location;
+        return job;
+    }
+
+    public String getLocationPath() {
+        return location == null ? block + (floor == null ? "" : " / Floor " + floor)
+                + (roomNumber == null ? "" : " / Room " + roomNumber) : location.getFullPath();
+    }
+
+    public void assignCollege(College college) {
+        this.college = college;
     }
 
     @PrePersist
@@ -187,16 +212,11 @@ public class JobRequest {
         status = JobStatus.IN_PROGRESS;
     }
 
-    public void setCompletionOtp(String otp, Instant expiresAt) {
-        this.completionOtp = otp;
-        this.completionOtpExpiresAt = expiresAt;
+    public void complete(Long workerId, String afterImageUrl) {
+        complete(workerId, afterImageUrl, null);
     }
 
-    public void complete(Long workerId, String afterImageUrl, String otp) {
-        complete(workerId, afterImageUrl, null, otp);
-    }
-
-    public void complete(Long workerId, String afterImageUrl, String idCardPhotoUrl, String otp) {
+    public void complete(Long workerId, String afterImageUrl, String idCardPhotoUrl) {
         verifyWorker(workerId);
         if (status != JobStatus.ASSIGNED && status != JobStatus.SCHEDULED
                 && status != JobStatus.IN_PROGRESS) {
@@ -205,18 +225,8 @@ public class JobRequest {
         if (isBlank(afterImageUrl)) {
             throw new IllegalArgumentException("After-photo is required");
         }
-        if (completionOtp != null && !completionOtp.isBlank()) {
-            if (isBlank(otp) || !completionOtp.equals(otp.trim())) {
-                throw new IllegalArgumentException("Invalid OTP entered. Please check with the student.");
-            }
-            if (completionOtpExpiresAt != null && Instant.now().isAfter(completionOtpExpiresAt)) {
-                throw new IllegalArgumentException("OTP has expired. Please send a new OTP to the student.");
-            }
-        }
         this.afterImageUrl = afterImageUrl;
         this.idCardPhotoUrl = idCardPhotoUrl;
-        this.completionOtp = null;
-        this.completionOtpExpiresAt = null;
         this.completedAt = Instant.now();
         this.status = JobStatus.COMPLETED;
         this.studentConfirmation = StudentConfirmation.PENDING;

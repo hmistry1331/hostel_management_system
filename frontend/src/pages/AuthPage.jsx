@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { login, signup } from '../api/auth'
+import { getColleges, login, signup } from '../api/auth'
 import { rolePath, useAuthStore } from '../store/authStore'
 import { useLanguage } from '../store/languageStore'
 import { FontImport, ui } from '../components/ui'
@@ -11,21 +11,36 @@ import heroImage from '../assets/hero.png'
 export default function AuthPage() {
   const navigate = useNavigate()
   const [mode, setMode] = useState('login')
-  const [form, setForm] = useState({ name: '', email: '', password: '' })
+  const [form, setForm] = useState({ name: '', email: '', password: '', collegeId: '', role: 'STUDENT' })
+  const [colleges, setColleges] = useState([])
   const setUser = useAuthStore((state) => state.setUser)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const { language, setLanguage, t } = useLanguage()
   const { theme, toggleTheme } = useTheme()
+  useEffect(() => {
+    getColleges().then(({ data }) => setColleges(data))
+      .catch(() => setError('College list could not be loaded. Please try again later.'))
+  }, [])
   const update = (field, value) => setForm((current) => ({ ...current, [field]: value }))
   const submit = (event) => {
     event.preventDefault()
     setBusy(true)
     setError('')
-    const request = mode === 'login' ? login({ email: form.email, password: form.password }) : signup({ name: form.name, email: form.email, password: form.password })
+    setNotice('')
+    const request = mode === 'login'
+      ? login({ email: form.email, password: form.password })
+      : signup({ name: form.name, email: form.email, password: form.password, collegeId: Number(form.collegeId), role: form.role })
     request.then(({ data }) => {
-      setUser(data)
-      navigate(rolePath(data.role), { replace: true })
+      if (mode === 'signup' && data.verificationRequired) {
+        setNotice(data.message)
+        setForm((current) => ({ ...current, password: '' }))
+        return
+      }
+      const auth = data.auth || data
+      setUser(auth)
+      navigate(rolePath(auth.role), { replace: true })
     }).catch((requestError) => setError(requestError.response?.data?.detail || requestError.response?.data?.message || requestError.response?.data?.error || 'Authentication failed. Please check your details.')).finally(() => setBusy(false))
   }
   const tab = (active) => `rounded-lg py-2.5 text-xs font-bold transition ${active ? 'bg-[#e8c547] text-[#0d1a1a]' : 'text-[#6f9494] hover:text-white'}`
@@ -50,20 +65,35 @@ export default function AuthPage() {
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-1 rounded-xl border border-white/[0.07] bg-white/[0.03] p-1">
-        <button className={tab(mode === 'login')} onClick={() => { setMode('login'); setError('') }} type="button">{t('login')}</button>
-        <button className={tab(mode === 'signup')} onClick={() => { setMode('signup'); setError('') }} type="button">{t('signUp')}</button>
+        <button className={tab(mode === 'login')} onClick={() => { setMode('login'); setError(''); setNotice('') }} type="button">{t('login')}</button>
+        <button className={tab(mode === 'signup')} onClick={() => { setMode('signup'); setError(''); setNotice('') }} type="button">{t('signUp')}</button>
       </div>
 
       <form className="space-y-4" onSubmit={submit}>
         {mode === 'signup' && <label className={ui.label}>{t('fullName')} *<input className={ui.input} required value={form.name} onChange={(event) => update('name', event.target.value)} /></label>}
+        {mode === 'signup' && <>
+          <label className={ui.label}>Account type *
+            <select className={ui.select} required value={form.role} onChange={(event) => update('role', event.target.value)}>
+              <option value="STUDENT">Student</option>
+              <option value="ADMIN">Supervisor</option>
+            </select>
+          </label>
+          <label className={ui.label}>College *
+            <select className={ui.select} required value={form.collegeId} onChange={(event) => update('collegeId', event.target.value)}>
+              <option value="">Select your college</option>
+              {colleges.map((college) => <option value={college.id} key={college.id}>{college.name}</option>)}
+            </select>
+          </label>
+        </>}
         <label className={ui.label}>{t('email')} *<input className={ui.input} type="email" required value={form.email} onChange={(event) => update('email', event.target.value)} /></label>
         <label className={ui.label}>{t('password')} *<input className={ui.input} minLength="8" maxLength="72" required type="password" value={form.password} onChange={(event) => update('password', event.target.value)} /></label>
-        {mode === 'signup' && <p className="rounded-xl border border-[#e8c547]/20 bg-[#e8c547]/[0.06] p-3 text-xs leading-relaxed text-[#e8c547]">Student accounts only. Staff accounts are created by a supervisor.</p>}
+        {mode === 'signup' && <p className="rounded-xl border border-[#e8c547]/20 bg-[#e8c547]/[0.06] p-3 text-xs leading-relaxed text-[#e8c547]">{form.role === 'ADMIN' ? 'Supervisor sign-up requires the email address to match the supervisor listed for the selected college by the system head. You must confirm your email before signing in.' : 'Choose a college registered by the system head. Maintenance staff accounts are created by a supervisor.'}</p>}
         {error && <p className="rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-xs text-red-300" role="alert">{error}</p>}
+        {notice && <p className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-xs text-emerald-300" role="status">{notice}</p>}
         <button className={`${ui.btn} w-full`} disabled={busy} type="submit">{busy ? t('pleaseWait') : mode === 'login' ? t('login') : t('createAccountButton')}</button>
       </form>
 
-      <p className="mt-6 text-center text-[11px] text-[#4a7070]">Admin accounts are created by the system administrator.</p>
+      <p className="mt-6 text-center text-[11px] text-[#4a7070]">The single system-head account is provisioned by the application operator.</p>
     </section>
   </main>
 }

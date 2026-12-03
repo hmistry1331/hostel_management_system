@@ -1,5 +1,6 @@
 package com.example.hostel_managment.demo.worker.domain;
 
+import com.example.hostel_managment.demo.college.domain.College;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -7,6 +8,9 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -23,6 +27,10 @@ public class Worker {
 
     @Column(name = "user_id", unique = true)
     private Long userId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "college_id")
+    private College college;
 
     @Column(nullable = false, length = 120)
     private String name;
@@ -71,7 +79,16 @@ public class Worker {
             boolean available, String shiftStart, String shiftEnd, String workingDays,
             int slotDurationMinutes, boolean hasSmartphone, boolean managedBySupervisor,
             PreferredLanguage preferredLanguage) {
+        this(userId, null, name, tradeCategory, experienceYears, available, shiftStart, shiftEnd,
+                workingDays, slotDurationMinutes, hasSmartphone, managedBySupervisor, preferredLanguage);
+    }
+
+    public Worker(Long userId, College college, String name, TradeCategory tradeCategory, int experienceYears,
+            boolean available, String shiftStart, String shiftEnd, String workingDays,
+            int slotDurationMinutes, boolean hasSmartphone, boolean managedBySupervisor,
+            PreferredLanguage preferredLanguage) {
         this.userId = userId;
+        this.college = college;
         this.name = name;
         this.tradeCategory = tradeCategory;
         this.experienceYears = experienceYears;
@@ -83,5 +100,9 @@ public class Worker {
         this.hasSmartphone = hasSmartphone;
         this.managedBySupervisor = managedBySupervisor;
         this.preferredLanguage = preferredLanguage;
+    }
+
+    public void assignCollege(College college) {
+        this.college = college;
     }
 }

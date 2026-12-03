@@ -7,7 +7,6 @@ export const createJobRequest = (payload) => apiClient.post('/jobs/create', payl
 export const findSimilarJobs = (payload) => apiClient.get('/jobs/similar', { params: payload })
 export const cancelJobRequest = (jobId) => apiClient.put(`/jobs/${jobId}/cancel`)
 export const startJobRequest = (jobId) => apiClient.put(`/jobs/${jobId}/start`)
-export const sendJobOtp = (jobId) => apiClient.post(`/jobs/${jobId}/send-otp`)
 export const completeJobRequest = (jobId, payload) => apiClient.post(`/jobs/${jobId}/complete`, payload)
 export const notSolvedJobRequest = (jobId, payload) => apiClient.put(`/jobs/${jobId}/not-solved`, payload)
 export const rejectJobCompletion = (jobId, payload) => apiClient.put(`/jobs/${jobId}/reject`, payload)

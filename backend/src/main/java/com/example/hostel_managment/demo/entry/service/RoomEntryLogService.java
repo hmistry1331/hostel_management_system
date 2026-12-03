@@ -26,8 +26,20 @@ public class RoomEntryLogService {
     }
 
     @Transactional
-    public RoomEntryLogResponse authorize(Long jobId, AuthorizeRoomEntryRequest request, Long authorizedByUserId) {
-        JobRequest job = findJob(jobId);
+    public RoomEntryLogResponse authorize(Long jobId, AuthorizeRoomEntryRequest request,
+            Long authorizedByUserId, Long collegeId) {
+        return authorizeInternal(jobId, request, authorizedByUserId, collegeId);
+    }
+
+    @Transactional
+    public RoomEntryLogResponse authorize(Long jobId, AuthorizeRoomEntryRequest request,
+            Long authorizedByUserId) {
+        return authorizeInternal(jobId, request, authorizedByUserId, null);
+    }
+
+    private RoomEntryLogResponse authorizeInternal(Long jobId, AuthorizeRoomEntryRequest request,
+            Long authorizedByUserId, Long collegeId) {
+        JobRequest job = collegeId == null ? findJob(jobId) : findJob(jobId, collegeId);
         if (job.getUrgency() != com.example.hostel_managment.demo.job.domain.Urgency.URGENT) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Room entry authorization is only available for urgent complaints");
@@ -50,12 +62,28 @@ public class RoomEntryLogService {
     }
 
     @Transactional(readOnly = true)
+    public List<RoomEntryLogResponse> findForJob(Long jobId, Long collegeId) {
+        findJob(jobId, collegeId);
+        return logRepository.findByJobIdOrderByEnteredAtDesc(jobId).stream()
+                .map(RoomEntryLogResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<RoomEntryLogResponse> findForJob(Long jobId) {
         return logRepository.findByJobIdOrderByEnteredAtDesc(jobId).stream()
                 .map(RoomEntryLogResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
+    public List<RoomEntryLogResponse> findForWorker(Long jobId, Long workerId, Long collegeId) {
+        JobRequest job = findJob(jobId, collegeId);
+        if (workerId == null || !workerId.equals(job.getWorkerId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Only the assigned worker can view this entry log");
+        }
+        return findForJob(jobId, collegeId);
+    }
+
     public List<RoomEntryLogResponse> findForWorker(Long jobId, Long workerId) {
         JobRequest job = findJob(jobId);
         if (workerId == null || !workerId.equals(job.getWorkerId())) {
@@ -66,8 +94,8 @@ public class RoomEntryLogService {
     }
 
     @Transactional
-    public RoomEntryLogResponse markExited(Long logId, Long workerId) {
-        RoomEntryLog log = findLog(logId);
+    public RoomEntryLogResponse markExited(Long logId, Long workerId, Long collegeId) {
+        RoomEntryLog log = findLog(logId, collegeId);
         verifyWorker(log, workerId);
         try {
             log.markExited();
@@ -83,8 +111,8 @@ public class RoomEntryLogService {
     }
 
     @Transactional
-    public RoomEntryLogResponse markKeysReturned(Long logId, Long workerId) {
-        RoomEntryLog log = findLog(logId);
+    public RoomEntryLogResponse markKeysReturned(Long logId, Long workerId, Long collegeId) {
+        RoomEntryLog log = findLog(logId, collegeId);
         verifyWorker(log, workerId);
         try {
             log.markKeysReturned();
@@ -99,10 +127,49 @@ public class RoomEntryLogService {
         return markKeysReturned(logId, findLog(logId).getWorkerId());
     }
 
+    @Transactional
+    public RoomEntryLogResponse markExited(Long logId, Long workerId) {
+        RoomEntryLog log = findLog(logId);
+        verifyWorker(log, workerId);
+        try {
+            log.markExited();
+        } catch (IllegalStateException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, exception.getMessage(), exception);
+        }
+        return RoomEntryLogResponse.from(log);
+    }
+
+    @Transactional
+    public RoomEntryLogResponse markKeysReturned(Long logId, Long workerId) {
+        RoomEntryLog log = findLog(logId);
+        verifyWorker(log, workerId);
+        try {
+            log.markKeysReturned();
+        } catch (IllegalStateException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, exception.getMessage(), exception);
+        }
+        return RoomEntryLogResponse.from(log);
+    }
+
     private JobRequest findJob(Long jobId) {
         return jobRepository.findById(jobId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Complaint not found"));
+    }
+
+    private JobRequest findJob(Long jobId, Long collegeId) {
+        if (collegeId == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "College context is required");
+        }
+        return jobRepository.findByIdAndCollegeId(jobId, collegeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Complaint not found"));
+    }
+
+    private RoomEntryLog findLog(Long logId, Long collegeId) {
+        RoomEntryLog log = findLog(logId);
+        findJob(log.getJobId(), collegeId);
+        return log;
     }
 
     private RoomEntryLog findLog(Long logId) {

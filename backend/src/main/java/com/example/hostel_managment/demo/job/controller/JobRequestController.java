@@ -1,7 +1,6 @@
 package com.example.hostel_managment.demo.job.controller;
 
 import com.example.hostel_managment.demo.job.domain.JobCategory;
-import com.example.hostel_managment.demo.job.domain.LocationType;
 import com.example.hostel_managment.demo.job.dto.CreateJobRequest;
 import com.example.hostel_managment.demo.job.dto.CompleteJobRequest;
 import com.example.hostel_managment.demo.job.dto.JobResponse;
@@ -12,7 +11,6 @@ import com.example.hostel_managment.demo.job.service.JobRequestService;
 import com.example.hostel_managment.demo.auth.security.AuthenticatedUser;
 import jakarta.validation.Valid;
 import java.util.List;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,43 +40,43 @@ public class JobRequestController {
     public ResponseEntity<JobResponse> create(@Valid @RequestBody CreateJobRequest request,
             @AuthenticationPrincipal AuthenticatedUser user) {
         CreateJobRequest authenticatedRequest = new CreateJobRequest(user.userId(),
-                request.problemDescription(), request.category(), request.locationType(),
-                request.block(), request.floor(), request.roomNumber(),
+                request.locationId(), request.problemDescription(), request.category(),
                 request.urgency(), request.contactNumber(), request.beforeImageUrl());
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(authenticatedRequest));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(service.create(authenticatedRequest, user.collegeId()));
     }
 
     @GetMapping("/customer/{customerId}")
     @PreAuthorize("hasRole('STUDENT')")
     public List<JobResponse> customerJobs(@PathVariable Long customerId,
             @AuthenticationPrincipal AuthenticatedUser user) {
-        return service.findCustomerJobs(user.userId());
+        return service.findCustomerJobs(user.userId(), user.collegeId());
     }
 
     @GetMapping("/admin")
     @PreAuthorize("hasRole('ADMIN')")
-    public List<JobResponse> adminJobs() {
-        return service.findAllJobs();
+    public List<JobResponse> adminJobs(@AuthenticationPrincipal AuthenticatedUser user) {
+        return service.findAllJobs(user.collegeId());
     }
 
     @GetMapping("/worker")
     @PreAuthorize("hasRole('WORKER')")
     public List<JobResponse> workerJobs(@AuthenticationPrincipal AuthenticatedUser user) {
-        return service.findWorkerJobs(requireWorkerId(user));
+        return service.findWorkerJobs(requireWorkerId(user), user.collegeId());
     }
 
     @GetMapping("/similar")
     @PreAuthorize("hasRole('STUDENT')")
-    public List<SimilarJobResponse> similar(@RequestParam String block, @RequestParam Integer floor,
-            @RequestParam JobCategory category, @RequestParam LocationType locationType) {
-        return service.findSimilar(block, floor, category, locationType);
+    public List<SimilarJobResponse> similar(@RequestParam Long locationId,
+            @RequestParam JobCategory category, @AuthenticationPrincipal AuthenticatedUser user) {
+        return service.findSimilar(locationId, user.collegeId(), category);
     }
 
     @PutMapping("/{jobId}/cancel")
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<Void> cancel(@PathVariable Long jobId, @RequestParam(required = false) Long customerId,
             @AuthenticationPrincipal AuthenticatedUser user) {
-        service.cancel(jobId, user.userId());
+        service.cancel(jobId, user.userId(), user.collegeId());
         return ResponseEntity.noContent().build();
     }
 
@@ -86,64 +84,58 @@ public class JobRequestController {
     @PreAuthorize("hasRole('WORKER')")
     public JobResponse start(@PathVariable Long jobId, @RequestParam(required = false) Long workerId,
             @AuthenticationPrincipal AuthenticatedUser user) {
-        return service.start(jobId, requireWorkerId(user));
-    }
-
-    @PostMapping("/{jobId}/send-otp")
-    @PreAuthorize("hasRole('WORKER') or hasRole('ADMIN')")
-    public ResponseEntity<Map<String, Object>> sendOtp(@PathVariable Long jobId,
-            @AuthenticationPrincipal AuthenticatedUser user) {
-        Long workerId = user.role() == com.example.hostel_managment.demo.auth.domain.UserRole.WORKER
-                ? requireWorkerId(user) : null;
-        return ResponseEntity.ok(service.sendCompletionOtp(jobId, workerId));
+        return service.start(jobId, requireWorkerId(user), user.collegeId());
     }
 
     @PostMapping("/{jobId}/complete")
     @PreAuthorize("hasRole('WORKER')")
     public JobResponse complete(@PathVariable Long jobId, @RequestParam(required = false) Long workerId,
             @Valid @RequestBody CompleteJobRequest request, @AuthenticationPrincipal AuthenticatedUser user) {
-        return service.complete(jobId, requireWorkerId(user), request);
+        return service.complete(jobId, requireWorkerId(user), request, user.collegeId());
     }
 
     @PutMapping("/{jobId}/not-solved")
     @PreAuthorize("hasRole('WORKER')")
     public JobResponse notSolved(@PathVariable Long jobId, @RequestParam(required = false) Long workerId,
             @Valid @RequestBody NotSolvedJobRequest request, @AuthenticationPrincipal AuthenticatedUser user) {
-        return service.notSolved(jobId, requireWorkerId(user), request);
+        return service.notSolved(jobId, requireWorkerId(user), request, user.collegeId());
     }
 
     @PutMapping("/admin/{jobId}/start")
     @PreAuthorize("hasRole('ADMIN')")
-    public JobResponse adminStart(@PathVariable Long jobId, @RequestParam Long workerId) {
-        return service.start(jobId, workerId);
+    public JobResponse adminStart(@PathVariable Long jobId, @RequestParam Long workerId,
+            @AuthenticationPrincipal AuthenticatedUser user) {
+        return service.start(jobId, workerId, user.collegeId());
     }
 
     @PostMapping("/admin/{jobId}/complete")
     @PreAuthorize("hasRole('ADMIN')")
     public JobResponse adminComplete(@PathVariable Long jobId, @RequestParam Long workerId,
-            @Valid @RequestBody CompleteJobRequest request) {
-        return service.complete(jobId, workerId, request);
+            @Valid @RequestBody CompleteJobRequest request,
+            @AuthenticationPrincipal AuthenticatedUser user) {
+        return service.complete(jobId, workerId, request, user.collegeId());
     }
 
     @PutMapping("/admin/{jobId}/not-solved")
     @PreAuthorize("hasRole('ADMIN')")
     public JobResponse adminNotSolved(@PathVariable Long jobId, @RequestParam Long workerId,
-            @Valid @RequestBody NotSolvedJobRequest request) {
-        return service.notSolved(jobId, workerId, request);
+            @Valid @RequestBody NotSolvedJobRequest request,
+            @AuthenticationPrincipal AuthenticatedUser user) {
+        return service.notSolved(jobId, workerId, request, user.collegeId());
     }
 
     @PutMapping("/{jobId}/confirm")
     @PreAuthorize("hasRole('STUDENT')")
     public JobResponse confirm(@PathVariable Long jobId, @RequestParam(required = false) Long customerId,
             @AuthenticationPrincipal AuthenticatedUser user) {
-        return service.confirm(jobId, user.userId());
+        return service.confirm(jobId, user.userId(), user.collegeId());
     }
 
     @PutMapping("/{jobId}/reject")
     @PreAuthorize("hasRole('STUDENT')")
     public JobResponse reject(@PathVariable Long jobId, @RequestParam(required = false) Long customerId,
             @Valid @RequestBody RejectCompletionRequest request, @AuthenticationPrincipal AuthenticatedUser user) {
-        return service.reject(jobId, user.userId(), request);
+        return service.reject(jobId, user.userId(), request, user.collegeId());
     }
 
     private Long requireWorkerId(AuthenticatedUser user) {

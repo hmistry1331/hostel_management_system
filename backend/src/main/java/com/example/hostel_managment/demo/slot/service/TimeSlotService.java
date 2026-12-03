@@ -8,6 +8,7 @@ import com.example.hostel_managment.demo.slot.dto.BookSlotRequest;
 import com.example.hostel_managment.demo.slot.dto.CreateSlotRequest;
 import com.example.hostel_managment.demo.slot.dto.TimeSlotResponse;
 import com.example.hostel_managment.demo.slot.repository.TimeSlotRepository;
+import com.example.hostel_managment.demo.worker.repository.WorkerRepository;
 import java.time.LocalDate;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -24,16 +25,26 @@ public class TimeSlotService {
     private final TimeSlotRepository slotRepository;
     private final JobRequestRepository jobRepository;
     private final Clock clock;
+    private final WorkerRepository workerRepository;
 
     @Autowired
-    public TimeSlotService(TimeSlotRepository slotRepository, JobRequestRepository jobRepository, Clock clock) {
+    public TimeSlotService(TimeSlotRepository slotRepository, JobRequestRepository jobRepository,
+            WorkerRepository workerRepository, Clock clock) {
         this.slotRepository = slotRepository;
         this.jobRepository = jobRepository;
+        this.workerRepository = workerRepository;
         this.clock = clock;
     }
 
+    public TimeSlotService(TimeSlotRepository slotRepository, JobRequestRepository jobRepository, Clock clock) {
+        this(slotRepository, jobRepository, null, clock);
+    }
+
     @Transactional
-    public TimeSlotResponse create(CreateSlotRequest request) {
+    public TimeSlotResponse create(CreateSlotRequest request, Long collegeId) {
+        if (workerRepository != null && workerRepository.findByIdAndCollegeId(request.workerId(), collegeId).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Worker not found in your college");
+        }
         if (!request.endTime().isAfter(request.startTime())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Slot end time must be after start time");
@@ -48,8 +59,9 @@ public class TimeSlotService {
     }
 
     @Transactional(readOnly = true)
-    public List<TimeSlotResponse> available(Long jobId, LocalDate from, LocalDate to, Long customerId) {
-        JobRequest job = jobRepository.findById(jobId)
+    public List<TimeSlotResponse> available(Long jobId, LocalDate from, LocalDate to,
+            Long customerId, Long collegeId) {
+        JobRequest job = jobRepository.findByIdAndCollegeId(jobId, collegeId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Complaint not found"));
         if (!job.getCustomerId().equals(customerId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
@@ -68,8 +80,8 @@ public class TimeSlotService {
     }
 
     @Transactional
-    public TimeSlotResponse book(Long slotId, BookSlotRequest request, Long customerId) {
-        JobRequest job = jobRepository.findByIdForUpdate(request.jobId())
+    public TimeSlotResponse book(Long slotId, BookSlotRequest request, Long customerId, Long collegeId) {
+        JobRequest job = jobRepository.findByIdAndCollegeIdForUpdate(request.jobId(), collegeId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Complaint not found"));
         if (!job.getCustomerId().equals(customerId)) {
@@ -105,14 +117,14 @@ public class TimeSlotService {
     }
 
     @Transactional
-    public void cancel(Long slotId, Long customerId) {
+    public void cancel(Long slotId, Long customerId, Long collegeId) {
         TimeSlot slot = slotRepository.findById(slotId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Time slot not found"));
         if (slot.getJobId() == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Time slot is not booked");
         }
-        JobRequest job = jobRepository.findByIdForUpdate(slot.getJobId())
+        JobRequest job = jobRepository.findByIdAndCollegeIdForUpdate(slot.getJobId(), collegeId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Complaint not found"));
         if (!job.getCustomerId().equals(customerId)) {

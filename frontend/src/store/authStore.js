@@ -25,4 +25,4 @@ export const useAuthStore = create((set) => ({
   },
 }))
 
-export const rolePath = (role) => role === 'ADMIN' ? '/admin' : role === 'WORKER' ? '/worker' : '/student'
+export const rolePath = (role) => role === 'SYSTEM_HEAD' ? '/system-head' : role === 'ADMIN' ? '/admin' : role === 'WORKER' ? '/worker' : '/student'

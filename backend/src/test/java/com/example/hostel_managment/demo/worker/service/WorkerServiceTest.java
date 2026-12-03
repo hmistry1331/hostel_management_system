@@ -6,7 +6,17 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.example.hostel_managment.demo.auth.domain.AppUser;
+import com.example.hostel_managment.demo.auth.domain.UserRole;
 import com.example.hostel_managment.demo.job.repository.JobRequestRepository;
+import com.example.hostel_managment.demo.job.domain.JobCategory;
+import com.example.hostel_managment.demo.job.domain.JobRequest;
+import com.example.hostel_managment.demo.job.domain.Urgency;
+import com.example.hostel_managment.demo.job.service.JobAssignedEvent;
+import com.example.hostel_managment.demo.auth.repository.AppUserRepository;
+import com.example.hostel_managment.demo.college.domain.College;
+import com.example.hostel_managment.demo.college.repository.CollegeRepository;
+import com.example.hostel_managment.demo.location.domain.HostelLocation;
 import com.example.hostel_managment.demo.worker.domain.PreferredLanguage;
 import com.example.hostel_managment.demo.worker.domain.TradeCategory;
 import com.example.hostel_managment.demo.worker.domain.Worker;
@@ -14,12 +24,15 @@ import com.example.hostel_managment.demo.worker.dto.CreateWorkerRequest;
 import com.example.hostel_managment.demo.worker.repository.WorkerRepository;
 import com.example.hostel_managment.demo.slot.service.TimeSlotService;
 import java.util.Optional;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class WorkerServiceTest {
@@ -33,11 +46,21 @@ class WorkerServiceTest {
     @Mock
     private TimeSlotService timeSlotService;
 
+    @Mock
+    private CollegeRepository collegeRepository;
+
+    @Mock
+    private AppUserRepository appUserRepository;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private WorkerService service;
 
     @BeforeEach
     void setUp() {
-        service = new WorkerService(workerRepository, jobRepository, timeSlotService);
+        service = new WorkerService(workerRepository, jobRepository, timeSlotService,
+                null, null, collegeRepository, appUserRepository, eventPublisher);
     }
 
     @Test
@@ -45,9 +68,12 @@ class WorkerServiceTest {
         CreateWorkerRequest request = new CreateWorkerRequest(null, "Ramesh Patel",
                 TradeCategory.ELECTRICAL, 5, true, "10:00", "19:00", "MON,TUE,WED",
                 false, true, PreferredLanguage.GUJARATI);
+        College college = new College("Test College", 1, 0, 1, 1);
+        ReflectionTestUtils.setField(college, "id", 1L);
+        when(collegeRepository.findById(1L)).thenReturn(Optional.of(college));
         when(workerRepository.save(any(Worker.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        var response = service.register(request);
+        var response = service.register(request, 1L);
 
         assertEquals("Ramesh Patel", response.name());
         assertEquals(TradeCategory.ELECTRICAL, response.tradeCategory());
@@ -61,11 +87,62 @@ class WorkerServiceTest {
         Worker worker = new Worker(null, "Ramesh Patel", TradeCategory.ELECTRICAL, 5,
                 false, "10:00", "19:00", "MON,TUE", true, false,
                 PreferredLanguage.ENGLISH);
-        when(workerRepository.findById(4L)).thenReturn(Optional.of(worker));
+        when(workerRepository.findByIdAndCollegeId(4L, 1L)).thenReturn(Optional.of(worker));
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> service.assign(10L, 4L));
+                () -> service.assign(10L, 4L, 1L));
 
         assertEquals(409, exception.getStatusCode().value());
+    }
+
+    @Test
+    void publishesAssignmentEventWithWorkerStudentAndLocationDetails() {
+        College college = new College("Test College", 1, 0, 1, 1);
+        ReflectionTestUtils.setField(college, "id", 1L);
+        Worker worker = new Worker(42L, college, "Ramesh Patel", TradeCategory.ELECTRICAL, 5,
+                true, "10:00", "19:00", "MON,TUE", 60, true, false,
+                PreferredLanguage.ENGLISH);
+        ReflectionTestUtils.setField(worker, "id", 4L);
+        HostelLocation wing = new HostelLocation(college, "W-A", "Wing A", "Wing", null);
+        HostelLocation floor = new HostelLocation(college, "W-A-F2", "Floor 2", "Floor", wing);
+        HostelLocation room = new HostelLocation(college, "W-A-F2-R204", "Room 204", "Room", floor);
+        JobRequest job = JobRequest.submittedAt(7L, "Broken fan", JobCategory.ELECTRICAL, college,
+                room, Urgency.URGENT, "9999999999", null);
+        ReflectionTestUtils.setField(job, "id", 10L);
+
+        when(workerRepository.findByIdAndCollegeId(4L, 1L)).thenReturn(Optional.of(worker));
+        when(jobRepository.findByIdAndCollegeId(10L, 1L)).thenReturn(Optional.of(job));
+        when(appUserRepository.findById(42L)).thenReturn(Optional.of(new AppUser(
+                "Ramesh Patel", "worker@example.test", "hash", UserRole.WORKER, college)));
+        when(appUserRepository.findById(7L)).thenReturn(Optional.of(new AppUser(
+                "Student Name", "student@example.test", "hash", UserRole.STUDENT, college)));
+
+        service.assign(10L, 4L, 1L);
+
+        ArgumentCaptor<JobAssignedEvent> eventCaptor = ArgumentCaptor.forClass(JobAssignedEvent.class);
+        verify(eventPublisher).publishEvent(eventCaptor.capture());
+        JobAssignedEvent event = eventCaptor.getValue();
+        assertEquals("JOB_ASSIGNED", event.event());
+        assertEquals("worker@example.test", event.workerEmail());
+        assertEquals("Student Name", event.studentName());
+        assertEquals("Wing A", event.wing());
+        assertEquals("Floor 2", event.floor());
+        assertEquals("Room 204", event.room());
+        assertEquals("Wing A / Floor 2 / Room 204", event.locationPath());
+    }
+
+    @Test
+    void rejectsWorkerProfileLinkedToAccountOutsideTheCollege() {
+        CreateWorkerRequest request = new CreateWorkerRequest(42L, "Ramesh Patel",
+                TradeCategory.ELECTRICAL, 5, true, "10:00", "19:00", "MON,TUE,WED",
+                false, true, PreferredLanguage.GUJARATI);
+        College college = new College("Test College", 1, 0, 1, 1);
+        when(collegeRepository.findById(1L)).thenReturn(Optional.of(college));
+        when(appUserRepository.findById(42L)).thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> service.register(request, 1L));
+
+        assertEquals(404, exception.getStatusCode().value());
     }
 }

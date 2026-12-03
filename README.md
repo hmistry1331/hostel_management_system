@@ -1,8 +1,9 @@
 # Hostel Management System
 
 Hostel Management System is a web application for managing hostel maintenance
-requests. Students can report problems, workers can handle assigned jobs, and
-administrators can manage requests, staff, schedules, and room access.
+requests. Students report problems for their college, maintenance staff handle
+assigned jobs, supervisors manage one college's operations, and a single system
+head registers colleges and their location hierarchies.
 
 The project has two separate applications:
 
@@ -28,14 +29,26 @@ The project has two separate applications:
 - Upload supporting images when required.
 - View the day's schedule.
 
-### Administrators
+### Supervisors
 
 - View an overview of jobs and available workers.
 - View and assign jobs to workers.
-- Create staff or worker accounts.
+- Create maintenance staff accounts.
 - Start, complete, or mark jobs as not solved.
 - Manage room-entry logs, including key return information.
 - View today's schedule.
+
+### System head
+
+- Import college data and generate each college's wings, optional subwings,
+  floors, and rooms from CSV.
+- Set the authorized supervisor email for each college. A blank supervisor
+  email leaves an existing roster entry unchanged.
+- Review validation results before saving.
+- Supervisor signup is limited to the email/college pairing in the CSV, and
+  supervisors must confirm their email before signing in.
+- The application has one system-head account, provisioned from deployment
+  configuration rather than public signup.
 
 ## Architecture
 
@@ -76,9 +89,10 @@ Main frontend routes:
 | Route | Access | Purpose |
 | --- | --- | --- |
 | `/` | Public | Login and sign-up |
-| `/admin` | Admin | Admin overview |
-| `/admin/jobs` | Admin | Manage and assign jobs |
-| `/admin/staff` | Admin | Manage staff and workers |
+| `/admin` | Supervisor | College-scoped operations overview |
+| `/admin/jobs` | Supervisor | Manage and assign college jobs |
+| `/admin/staff` | Supervisor | Manage college maintenance staff |
+| `/system-head` | System head | Import and configure colleges |
 | `/worker` | Worker | View and process assigned jobs |
 | `/student` | Student | Create and track requests |
 | `/profile` | Logged-in users | View the user profile |
@@ -95,6 +109,7 @@ Spring Boot structure:
 - `slot/` handles time-slot creation and booking.
 - `entry/` handles room-entry and key-return logs.
 - `location/` provides hostel location data.
+- `college/` manages registered colleges and one-time legacy data association.
 - `api/` contains shared API error handling.
 
 Each main feature is split into:
@@ -111,7 +126,8 @@ The backend runs under the `/api` path.
 
 | API group | Examples |
 | --- | --- |
-| Authentication | `POST /api/auth/signup`, `POST /api/auth/login` |
+| Authentication | `POST /api/auth/signup`, `POST /api/auth/login`, `PUT /api/auth/verify-email` |
+| Colleges | `GET /api/colleges`, `POST /api/system-head/colleges/import/preview`, `POST /api/system-head/colleges/import` |
 | Jobs | `POST /api/jobs/create`, `GET /api/jobs/student/{customerId}`, `GET /api/jobs/worker` |
 | Admin jobs | `GET /api/jobs/admin`, job assignment and admin status actions |
 | Workers | `POST /api/admin/workers`, `GET /api/admin/workers/available` |
@@ -120,8 +136,30 @@ The backend runs under the `/api` path.
 | Locations | `GET /api/locations` |
 | Room entry | `/api/admin/jobs/{jobId}/entry-log` |
 
-All API calls except authentication and error handling require a valid JWT.
-Access is also checked by user role.
+Signup requires a college that has been registered by the system head. Students
+and supervisors select their college during signup. The JWT carries the
+account's college ID, and protected job, worker, schedule, slot, entry-log, and
+location operations are scoped to that college. The internal `ADMIN` role is
+presented in the UI as **Supervisor**. Supervisor signup additionally requires
+the selected college and email to match the system-head CSV roster. A
+confirmation link is sent through Brevo's HTTPS transactional email API and
+expires after 24 hours.
+
+## College CSV format
+
+The system head imports one row per college with these required columns, in
+order: `College Name,Number of Wings,Number of Floors,Number of Rooms`. An
+optional fifth column, `Number of Subwings`, applies per wing; omit it or use
+zero when a college has no subwing level. Wings are alphabetic (`A`, `B`, …),
+subwings are numeric labels under each wing (`A1`, `A2`, …), and floors and
+rooms are numbered under their parent. Floors and rooms counts apply to each
+parent location.
+
+Imports validate every row before saving, add newly generated locations, and
+update existing counts without deleting locations that may have complaint
+history. Counts cannot be reduced on re-import. Existing account, worker, and
+complaint records are assigned to the legacy **DAIICT** college; the system
+head must import DAIICT to make it available for new signup and login.
 
 ## Requirements
 
@@ -154,7 +192,9 @@ tables are updated when the backend starts.
 ### 2. Configure backend environment variables
 
 The backend reads configuration from environment variables. `JWT_SECRET` is
-required.
+required. Configure the single system-head account using `SYSTEM_HEAD_NAME`,
+`SYSTEM_HEAD_EMAIL`, and `SYSTEM_HEAD_PASSWORD` (at least 12 characters). The
+password is stored as a BCrypt hash; do not commit it.
 
 ```text
 DB_URL=jdbc:postgresql://localhost:5432/hostel_management
@@ -163,10 +203,49 @@ DB_PASSWORD=<your-password>
 JWT_SECRET=replace-with-a-long-random-secret
 JWT_EXPIRATION_SECONDS=604800
 UNIVERSITY_EMAIL_DOMAIN=
+SYSTEM_HEAD_NAME=System Head
+SYSTEM_HEAD_EMAIL=system-head@example.edu
+SYSTEM_HEAD_PASSWORD=<set-a-private-password>
 CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+FRONTEND_URL=http://localhost:5173
+BREVO_API_KEY=<brevo-api-key>
+BREVO_SENDER_EMAIL=<verified-brevo-sender-address>
+BREVO_SENDER_NAME=ServiceConnect
+BREVO_API_URL=https://api.brevo.com/v3/smtp/email
+JOB_ASSIGNED_WEBHOOK_ENABLED=false
+JOB_ASSIGNED_WEBHOOK_URL=
+JOB_ASSIGNED_WEBHOOK_SECRET=
 ```
 
-Do not commit real passwords, JWT secrets, or production connection strings.
+For production, set `FRONTEND_URL` to the deployed frontend origin so
+confirmation emails link to the correct site. Configure `BREVO_API_KEY` and a
+sender address verified in Brevo; never commit the API key. The backend sends
+the confirmation as an HTTPS `POST` to Brevo, so it does not require SMTP ports.
+`BREVO_API_URL` defaults to Brevo's transactional email endpoint and usually does not
+need to be changed.
+
+To send worker assignment emails through n8n, enable the webhook and set its
+production webhook URL and shared secret. The backend POSTs a `JOB_ASSIGNED`
+JSON event after the assignment commits. The payload includes `workerEmail`,
+`studentName`, job description/category/urgency, `locationPath`, and separate
+`wing`, `subwing`, `block`, `floor`, and `room` values for the n8n email node.
+The secret is sent in the `X-Hostel-Webhook-Secret` header. Keep the webhook
+secret in the backend environment, not in frontend configuration.
+
+For an existing PostgreSQL database, apply
+`backend/src/main/resources/db/migration/V6__add_system_head_role.sql`,
+`V7__add_multi_college_tenancy.sql`, and
+`V8__scope_location_codes_to_college.sql` before deploying this version. These
+migrations add the system-head role and tenant/location tables, ensure
+location codes are unique only within each college, and associate legacy data
+with DAIICT. Do not commit real passwords, JWT secrets, or production
+connection strings.
+
+After applying the migrations, restart the backend with the three system-head
+environment variables configured. On startup, the application creates the
+system-head account with a BCrypt-hashed password; system heads do not sign up
+through the public signup form. Use an email not already assigned to another
+account.
 
 ### 3. Configure the frontend
 

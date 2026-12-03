@@ -13,8 +13,8 @@ import com.example.hostel_managment.demo.job.dto.CompleteJobRequest;
 import com.example.hostel_managment.demo.job.dto.NotSolvedJobRequest;
 import com.example.hostel_managment.demo.job.dto.RejectCompletionRequest;
 import com.example.hostel_managment.demo.job.repository.JobRequestRepository;
+import com.example.hostel_managment.demo.college.domain.College;
 import com.example.hostel_managment.demo.slot.service.TimeSlotService;
-import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,6 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class JobCompletionServiceTest {
@@ -40,14 +41,14 @@ class JobCompletionServiceTest {
     }
 
     @Test
-    void completesJobOnlyAfterBothProofPhotosAreProvided() {
+    void completesJobWithProofPhotos() {
         JobRequest job = assignedAndScheduledJob();
         job.start(3L);
-        when(repository.findById(12L)).thenReturn(Optional.of(job));
+        when(repository.findByIdAndCollegeId(12L, 1L)).thenReturn(Optional.of(job));
 
         var response = service.complete(12L, 3L,
                 new CompleteJobRequest("https://example.test/after.jpg",
-                        "https://example.test/id.jpg"));
+                        "https://example.test/id.jpg"), 1L);
 
         assertEquals(JobStatus.COMPLETED, response.status());
         assertEquals("https://example.test/after.jpg", response.afterImageUrl());
@@ -58,38 +59,24 @@ class JobCompletionServiceTest {
     void rejectsCompletionWhenWorkerIsNotAssigned() {
         JobRequest job = assignedAndScheduledJob();
         job.start(3L);
-        when(repository.findById(12L)).thenReturn(Optional.of(job));
+        when(repository.findByIdAndCollegeId(12L, 1L)).thenReturn(Optional.of(job));
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> service.complete(12L, 99L,
                         new CompleteJobRequest("https://example.test/after.jpg",
-                                "https://example.test/id.jpg")));
+                                "https://example.test/id.jpg"), 1L));
 
         assertEquals(409, exception.getStatusCode().value());
-    }
-
-    @Test
-    void requiresTheOtpWhenOneWasIssuedInsteadOfAcceptingAnIdPhotoUrl() {
-        JobRequest job = assignedAndScheduledJob();
-        job.setCompletionOtp("123456", Instant.now().plusSeconds(900));
-        when(repository.findById(12L)).thenReturn(Optional.of(job));
-
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> service.complete(12L, 3L,
-                        new CompleteJobRequest("https://example.test/after.jpg",
-                                "https://example.test/id.jpg")));
-
-        assertEquals(400, exception.getStatusCode().value());
     }
 
     @Test
     void marksJobNotSolvedWithReason() {
         JobRequest job = assignedAndScheduledJob();
         job.start(3L);
-        when(repository.findById(12L)).thenReturn(Optional.of(job));
+        when(repository.findByIdAndCollegeId(12L, 1L)).thenReturn(Optional.of(job));
 
         var response = service.notSolved(12L, 3L,
-                new NotSolvedJobRequest(NotSolvedReason.ROOM_LOCKED));
+                new NotSolvedJobRequest(NotSolvedReason.ROOM_LOCKED), 1L);
 
         assertEquals(JobStatus.NOT_SOLVED, response.status());
         assertEquals(NotSolvedReason.ROOM_LOCKED, response.notSolvedReason());
@@ -100,10 +87,10 @@ class JobCompletionServiceTest {
         JobRequest job = assignedAndScheduledJob();
         job.start(3L);
         job.complete(3L, "https://example.test/after.jpg", "https://example.test/id.jpg");
-        when(repository.findById(12L)).thenReturn(Optional.of(job));
+        when(repository.findByIdAndCollegeId(12L, 1L)).thenReturn(Optional.of(job));
 
         var response = service.reject(12L, 7L,
-                new RejectCompletionRequest("The leak is still present"));
+                new RejectCompletionRequest("The leak is still present"), 1L);
 
         assertEquals(JobStatus.NOT_SOLVED, response.status());
         assertEquals("The leak is still present", response.rejectionReason());
@@ -113,6 +100,9 @@ class JobCompletionServiceTest {
         JobRequest job = JobRequest.submitted(7L, "Broken tap", JobCategory.PLUMBING,
                 LocationType.ROOM, "B", 2, "204", null, null,
                 "https://example.test/before.jpg");
+        College college = new College("Test College", 1, 0, 1, 1);
+        ReflectionTestUtils.setField(college, "id", 1L);
+        job.assignCollege(college);
         job.assignTo(3L);
         job.schedule(8L);
         return job;

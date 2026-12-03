@@ -29,9 +29,21 @@ export default function JobRequestsPage({ jobs, staff, onAssigned }) {
     setWorkerId('')
     setActionMessage('')
     setEntryLogs([])
+    setAfterImage(null)
     getEntryLog(job.id).then(({ data }) => setEntryLogs(data)).catch(() => setActionMessage('Entry log could not be loaded.'))
   }
   const closeJob = () => { setSelectedJob(null); setWorkerId('') }
+  const completeOnBehalf = async () => {
+    try {
+      const afterImageUrl = await upload(afterImage)
+      await completeJobForWorker(selectedJob.id, selectedJob.workerId, { afterImageUrl })
+      setSelectedJob((job) => job ? { ...job, status: 'COMPLETED' } : job)
+      setActionMessage('Job completed.')
+      onAssigned()
+    } catch (error) {
+      setActionMessage(error.response?.data?.message || error.message || 'Completion failed.')
+    }
+  }
   const getDurationCutoff = () => {
     const now = new Date()
     if (duration === 'Last week') { const d = new Date(now); d.setDate(d.getDate() - 7); return d }
@@ -117,7 +129,7 @@ export default function JobRequestsPage({ jobs, staff, onAssigned }) {
         {selectedJob.workerId && selectedJob.status === 'IN_PROGRESS' && <div className="mt-4 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.04] p-3">
           <h3 className="text-xs font-bold text-white">Complete on behalf</h3>
           <label className="mt-2 block text-[11px] font-semibold text-[#8aacac]">After photo *<input className={`${ui.file} !text-xs`} accept="image/*" type="file" onChange={(event) => setAfterImage(event.target.files[0])} /></label>
-          <button className={`${ui.btnGreen} mt-3 w-full !py-2.5 text-xs`} disabled={!afterImage} onClick={async () => { try { const afterImageUrl = await upload(afterImage); await completeJobForWorker(selectedJob.id, selectedJob.workerId, { afterImageUrl }); setActionMessage('Job completed.'); onAssigned() } catch (error) { setActionMessage(error.response?.data?.message || error.message || 'Completion failed.') } }}>Complete job</button>
+          <button className={`${ui.btnGreen} mt-3 w-full !py-2.5 text-xs`} disabled={!afterImage} onClick={completeOnBehalf}>Complete job</button>
         </div>}
         {['SUBMITTED', 'NOT_SOLVED', 'CANCELLED'].includes(selectedJob.status) && <div className="mt-6">
           <h3 className="mb-2 text-xs font-bold text-white">{selectedJob.status === 'CANCELLED' ? 'Reopen & assign staff' : 'Assign maintenance staff'}</h3>
