@@ -4,6 +4,8 @@ import { useAuthStore } from '../store/authStore'
 import { useLanguage } from '../store/languageStore'
 import { useTheme } from '../store/themeStore'
 
+const roleLabels = { admin: 'Supervisor', 'system-head': 'System head', worker: 'Worker', student: 'Student' }
+
 export default function Navbar({ role, onMenu }) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -11,7 +13,43 @@ export default function Navbar({ role, onMenu }) {
   const logout = useAuthStore((state) => state.logout)
   const { language, setLanguage, t } = useLanguage()
   const { theme, toggleTheme } = useTheme()
-  const roleLabel = role === 'admin' ? 'Supervisor' : role === 'system-head' ? 'System head' : role
-  const title = role === 'system-head' ? 'College configuration' : location.pathname.includes('/jobs') ? t('jobRequests') : role === 'worker' ? t('availableRequests') : role === 'student' ? t('createRequest') : t('overview')
-  return <header className="flex h-[78px] items-center justify-between border-b border-white/[0.06] bg-[#071414]/90 px-5 backdrop-blur sm:px-10"><div className="flex items-center gap-3 text-xs"><button className="text-[#6f9494] hover:text-white lg:hidden" aria-label="Open menu" onClick={onMenu}><Icon name="menu" /></button><span className="capitalize text-[#4a7070]">{roleLabel}</span><b className="font-normal text-[#4a7070]">/</b><strong className="text-white">{title}</strong></div><div className="flex items-center gap-2 sm:gap-3"><label className="sr-only" htmlFor="language-select">{t('language')}</label><select id="language-select" className="rounded-xl border border-white/10 bg-[#0d1a1a] px-2 py-1.5 text-[11px] font-semibold text-[#8aacac] outline-none focus:border-[#e8c547]/50" value={language} onChange={(event) => setLanguage(event.target.value)}><option value="en">{t('english')}</option><option value="gu">{t('gujarati')}</option></select><button className="grid size-9 place-items-center rounded-xl border border-white/10 text-sm text-[#8aacac] transition hover:border-[#e8c547]/50 hover:text-[#e8c547]" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={toggleTheme}>{theme === 'dark' ? '☀' : '☾'}</button><button className="relative text-[#8aacac] transition hover:text-white" aria-label={t('notifications')}><Icon name="bell" /><i className="absolute right-0 top-0 size-1.5 rounded-full border border-[#071414] bg-red-400" /></button><button className="flex items-center gap-2 text-left" onClick={() => navigate('/profile')}><div className="grid size-9 place-items-center rounded-full bg-[#e8c547]/10 text-[10px] font-bold text-[#e8c547]">{user?.name?.slice(0, 1).toUpperCase() || role.slice(0, 2).toUpperCase()}</div><span className="hidden text-xs font-medium text-white sm:block">{user?.name || roleLabel}</span></button><button className="rounded-xl border border-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#8aacac] transition hover:border-red-400/30 hover:text-red-300" onClick={() => { logout(); navigate('/') }}>{t('logout')}</button></div></header>
+  const roleLabel = roleLabels[role] || ''
+  const path = location.pathname
+  const title = path === '/profile' ? t('myProfile')
+    : role === 'system-head' ? 'College configuration'
+      : path.includes('/jobs') ? t('jobRequests')
+        : path.includes('/staff') ? t('maintenanceStaff')
+          : role === 'worker' ? t('availableRequests')
+            : role === 'student' ? t('createRequest')
+              : t('overview')
+
+  return <header className="sc-navbar sticky top-0 z-[5] flex h-16 items-center justify-between gap-3 px-4 sm:px-8">
+    <div className="flex min-w-0 items-center gap-3 text-xs">
+      <button type="button" className="sc-iconbtn size-10 shrink-0 lg:hidden" aria-label="Open menu" onClick={onMenu}><Icon name="menu" /></button>
+      <span className="sc-subtle hidden sm:inline">{roleLabel}</span>
+      <b className="sc-subtle hidden font-normal sm:inline">/</b>
+      <strong className="sc-text truncate text-sm font-semibold">{title}</strong>
+    </div>
+
+    <div className="flex items-center gap-2 sm:gap-3">
+      <label className="sr-only" htmlFor="language-select">{t('language')}</label>
+      <select id="language-select" className="sc-chip" value={language} onChange={(event) => setLanguage(event.target.value)}>
+        <option value="en">{t('english')}</option>
+        <option value="gu">{t('gujarati')}</option>
+      </select>
+      <button type="button" className="sc-iconbtn size-10 text-sm sm:size-9" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={toggleTheme}>{theme === 'dark' ? '☀' : '☾'}</button>
+      <button type="button" className="sc-iconbtn relative size-10 sm:size-9" aria-label={t('notifications')}>
+        <Icon name="bell" />
+        <i className="absolute right-2 top-2 size-1.5 rounded-full bg-red-400" />
+      </button>
+      <button type="button" className="flex items-center gap-2 text-left" onClick={() => navigate('/profile')}>
+        <div className="sc-avatar grid size-9 place-items-center rounded-full text-xs font-bold">{user?.name?.slice(0, 1).toUpperCase() || roleLabel.slice(0, 1) || '?'}</div>
+        <span className="hidden sm:block">
+          <span className="sc-text block text-xs font-medium leading-tight">{user?.name || roleLabel}</span>
+          <span className="sc-subtle block text-[10px] leading-tight">{roleLabel}</span>
+        </span>
+      </button>
+      <button type="button" className="sc-chip sc-chip-danger hidden sm:block" onClick={() => { logout(); navigate('/') }}>{t('logout')}</button>
+    </div>
+  </header>
 }

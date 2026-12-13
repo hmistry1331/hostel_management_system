@@ -12,6 +12,8 @@ public interface WorkerRepository extends JpaRepository<Worker, Long> {
 
     List<Worker> findByCollegeIdAndAvailableTrueOrderByNameAsc(Long collegeId);
 
+    List<Worker> findByCollegeIdOrderByNameAsc(Long collegeId);
+
     List<Worker> findByCollegeId(Long collegeId);
 
     java.util.Optional<Worker> findByIdAndCollegeId(Long id, Long collegeId);

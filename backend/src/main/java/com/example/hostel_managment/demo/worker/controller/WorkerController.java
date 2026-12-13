@@ -67,6 +67,12 @@ public class WorkerController {
         return service.availableWorkers(user.collegeId());
     }
 
+    @GetMapping("/admin/workers")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<WorkerResponse> allWorkers(@AuthenticationPrincipal AuthenticatedUser user) {
+        return service.allWorkers(user.collegeId());
+    }
+
     @PostMapping("/admin/jobs/{jobId}/assign")
     @PreAuthorize("hasRole('ADMIN')")
     public JobResponse assign(@PathVariable Long jobId, @RequestParam Long workerId,

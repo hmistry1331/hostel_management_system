@@ -106,6 +106,12 @@ public class WorkerService {
                 .map(WorkerResponse::from).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<WorkerResponse> allWorkers(Long collegeId) {
+        return workerRepository.findByCollegeIdOrderByNameAsc(collegeId).stream()
+                .map(WorkerResponse::from).toList();
+    }
+
     @Transactional
     public JobResponse assign(Long jobId, Long workerId, Long collegeId) {
         Worker worker = workerRepository.findByIdAndCollegeId(workerId, collegeId)

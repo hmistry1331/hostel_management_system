@@ -1,10 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { verifyEmail } from '../api/auth'
-import { FontImport, ui } from '../components/ui'
+import { useTheme } from '../store/themeStore'
+import { ui } from '../components/ui'
+import { Button } from '../components/ui/button'
+
+const icons = {
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  cross: <path d="M6 6l12 12M18 6 6 18" />,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
+  moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />,
+}
+
+function Glyph({ name, size = 28 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>
+}
 
 export default function EmailVerificationPage() {
   const location = useLocation()
+  const { theme, toggleTheme } = useTheme()
   const token = new URLSearchParams(location.hash.slice(1)).get('token')
   const attemptedToken = useRef('')
   const [status, setStatus] = useState(() => token
@@ -24,12 +38,30 @@ export default function EmailVerificationPage() {
       }))
   }, [token])
 
-  return <main className="grid min-h-screen place-items-center bg-[#020b0b] p-5 text-white">
-    <FontImport />
-    <section className={`${ui.card} w-full max-w-md p-7 text-center`}>
-      <h1 className={`${ui.display} text-3xl`}>Email confirmation</h1>
-      <p className={`mt-4 text-sm ${status.success ? 'text-emerald-300' : status.loading ? 'text-[#8aacac]' : 'text-red-300'}`} role="status">{status.message}</p>
-      {!status.loading && <Link className={`${ui.btn} mt-6 inline-flex`} to="/">Continue to sign in</Link>}
+  const tone = status.loading
+    ? { ring: 'var(--sc-accent-line)', bg: 'var(--sc-accent-soft)', color: 'var(--sc-accent-text)', text: 'sc-muted' }
+    : status.success
+      ? { ring: 'rgb(52 211 153 / 0.35)', bg: 'rgb(52 211 153 / 0.12)', color: 'var(--b-completed)', text: 'text-emerald-300' }
+      : { ring: 'rgb(248 113 113 / 0.35)', bg: 'rgb(248 113 113 / 0.12)', color: 'var(--b-urgent)', text: 'text-red-300' }
+
+  return <main className="sc-shell grid min-h-screen place-items-center p-4 sm:p-8" style={{ backgroundImage: 'radial-gradient(ellipse 70% 45% at 50% 0%, var(--sc-accent-soft), transparent 70%)' }}>
+    <section className={`${ui.card} relative w-full max-w-md p-6 pt-16 text-center sm:p-9 sm:pt-16`} style={{ animation: 'scRise .5s ease both', boxShadow: '0 30px 80px -40px var(--sc-accent-line)' }}>
+      <button type="button" className="sc-iconbtn absolute right-4 top-4 size-10 sm:right-5 sm:top-5 sm:size-9" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={toggleTheme}>
+        <Glyph name={theme === 'dark' ? 'sun' : 'moon'} size={16} />
+      </button>
+
+      <div className="mx-auto mb-5 grid size-14 place-items-center rounded-2xl" style={{ background: tone.bg, border: `1px solid ${tone.ring}`, color: tone.color }}>
+        {status.loading
+          ? <span className="block size-6 rounded-full border-2 border-current border-t-transparent" style={{ animation: 'scSpin .8s linear infinite' }} />
+          : <Glyph name={status.success ? 'check' : 'cross'} />}
+      </div>
+
+      <h1 className={`${ui.display} text-2xl leading-tight sm:text-3xl`}>Email confirmation</h1>
+      <p className={`mt-3 text-sm leading-relaxed ${tone.text}`} role="status" aria-live="polite">{status.message}</p>
+
+      {!status.loading && <Button asChild size="lg" className="mt-7 w-full">
+        <Link to="/login">Continue to sign in</Link>
+      </Button>}
     </section>
   </main>
 }

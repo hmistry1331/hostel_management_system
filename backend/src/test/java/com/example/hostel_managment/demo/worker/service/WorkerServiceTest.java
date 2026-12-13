@@ -2,6 +2,8 @@ package com.example.hostel_managment.demo.worker.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -24,6 +26,7 @@ import com.example.hostel_managment.demo.worker.dto.CreateWorkerRequest;
 import com.example.hostel_managment.demo.worker.repository.WorkerRepository;
 import com.example.hostel_managment.demo.slot.service.TimeSlotService;
 import java.util.Optional;
+import java.util.List;
 import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -93,6 +96,24 @@ class WorkerServiceTest {
                 () -> service.assign(10L, 4L, 1L));
 
         assertEquals(409, exception.getStatusCode().value());
+    }
+
+    @Test
+    void listsAvailableAndUnavailableWorkersForCollege() {
+        College college = new College("Test College", 1, 0, 1, 1);
+        Worker available = new Worker(41L, college, "Available Worker", TradeCategory.ELECTRICAL, 2,
+                true, "10:00", "19:00", "MON,TUE", 60, true, false,
+                PreferredLanguage.ENGLISH);
+        Worker unavailable = new Worker(42L, college, "Unavailable Worker", TradeCategory.PLUMBING, 3,
+                false, "10:00", "19:00", "MON,TUE", 60, true, false,
+                PreferredLanguage.ENGLISH);
+        when(workerRepository.findByCollegeIdOrderByNameAsc(1L)).thenReturn(List.of(available, unavailable));
+
+        var workers = service.allWorkers(1L);
+
+        assertEquals(2, workers.size());
+        assertTrue(workers.get(0).available());
+        assertFalse(workers.get(1).available());
     }
 
     @Test

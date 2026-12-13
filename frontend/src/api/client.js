@@ -1,6 +1,5 @@
 import axios from 'axios'
 import { toast } from 'react-toastify'
-import { useAuthStore } from '../store/authStore'
 
 const redact = (value) => {
   if (!value || typeof value !== 'object') return value
@@ -71,8 +70,9 @@ apiClient.interceptors.response.use(
     toast.error(message)
 
     if (error.response?.status === 401 && !isAuthRequest) {
-      useAuthStore.getState().logout()
-      if (window.location.pathname !== '/') window.location.assign('/')
+      localStorage.removeItem('hostel_user')
+      localStorage.removeItem('hostel_access_token')
+      if (window.location.pathname !== '/login') window.location.assign('/login')
     }
     return Promise.reject(error)
   },

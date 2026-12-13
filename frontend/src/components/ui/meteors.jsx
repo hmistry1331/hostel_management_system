@@ -7,7 +7,8 @@ export const Meteors = ({ number, className }) => {
     const meteors = useMemo(() => {
         return Array.from({ length: meteorCount }, (_, idx) => ({
             key: `meteor-${idx}`,
-            position: idx * (800 / meteorCount) - 400,
+            // position: idx * (800 / meteorCount) - 400,
+            position: (idx / meteorCount) * 100,
             animationDelay: `${(idx % 6) * 0.7}s`,
             animationDuration: `${5 + (idx % 6)}s`,
         }));
@@ -30,7 +31,8 @@ export const Meteors = ({ number, className }) => {
                         )}
                         style={{
                             top: '-40px', // Start above the container
-                            left: `${meteor.position}px`,
+                            // left: `${meteor.position}px`,
+                            left: `${meteor.position}%`,
                             animationDelay: meteor.animationDelay,
                             animationDuration: meteor.animationDuration,
                         }}
