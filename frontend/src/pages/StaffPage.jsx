@@ -22,7 +22,7 @@ function Modal({ title, text, onClose, children }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  return <div className="fixed inset-0 z-10 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
+  return <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
     <section className={`${ui.card} max-h-[92vh] w-full overflow-y-auto rounded-b-none p-5 sm:max-w-xl sm:rounded-b-2xl sm:p-6`} style={{ animation: 'scRise .3s ease both' }} role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
       <div className="mb-5 flex items-start justify-between gap-3">
         <div>

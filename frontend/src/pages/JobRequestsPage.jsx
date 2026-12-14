@@ -188,7 +188,7 @@ export default function JobRequestsPage({ jobs, staff, onAssigned }) {
       {filtered.length === 0 && <div className="sc-subtle p-10 text-center text-xs">No requests match these filters.</div>}
     </section>
 
-    {selectedJob && <div className="fixed inset-0 z-10 flex justify-end bg-black/60 backdrop-blur-sm" onClick={closeJob}>
+    {selectedJob && <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm" onClick={closeJob}>
       <aside className="sc-shell h-full w-full max-w-md overflow-y-auto p-5 shadow-2xl sm:p-6" style={{ animation: 'scRise .3s ease both', borderLeft: '1px solid var(--sc-border)' }} role="dialog" aria-modal="true" aria-label={selectedJob.title} onClick={(event) => event.stopPropagation()}>
         <div className="mb-6 flex items-start justify-between gap-3">
           <div className="min-w-0">

@@ -6,6 +6,14 @@ import { useTheme } from '../store/themeStore'
 
 const roleLabels = { admin: 'Supervisor', 'system-head': 'System head', worker: 'Worker', student: 'Student' }
 
+function ThemeGlyph({ name }) {
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {name === 'sun'
+      ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>
+      : <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />}
+  </svg>
+}
+
 export default function Navbar({ role, onMenu }) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -37,10 +45,8 @@ export default function Navbar({ role, onMenu }) {
         <option value="en">{t('english')}</option>
         <option value="gu">{t('gujarati')}</option>
       </select>
-      <button type="button" className="sc-iconbtn size-10 text-sm sm:size-9" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={toggleTheme}>{theme === 'dark' ? '☀' : '☾'}</button>
-      <button type="button" className="sc-iconbtn relative size-10 sm:size-9" aria-label={t('notifications')}>
-        <Icon name="bell" />
-        <i className="absolute right-2 top-2 size-1.5 rounded-full bg-red-400" />
+      <button type="button" className="sc-iconbtn size-10 sm:size-9" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={toggleTheme}>
+        <ThemeGlyph name={theme === 'dark' ? 'sun' : 'moon'} />
       </button>
       <button type="button" className="flex items-center gap-2 text-left" onClick={() => navigate('/profile')}>
         <div className="sc-avatar grid size-9 place-items-center rounded-full text-xs font-bold">{user?.name?.slice(0, 1).toUpperCase() || roleLabel.slice(0, 1) || '?'}</div>

@@ -39,13 +39,18 @@ export default function EmailVerificationPage() {
   }, [token])
 
   const tone = status.loading
-    ? { ring: 'var(--sc-accent-line)', bg: 'var(--sc-accent-soft)', color: 'var(--sc-accent-text)', text: 'sc-muted' }
+    ? { ring: 'var(--sc-accent-line)', bg: 'var(--sc-accent-soft)', color: 'var(--sc-accent-text)' }
     : status.success
-      ? { ring: 'rgb(52 211 153 / 0.35)', bg: 'rgb(52 211 153 / 0.12)', color: 'var(--b-completed)', text: 'text-emerald-300' }
-      : { ring: 'rgb(248 113 113 / 0.35)', bg: 'rgb(248 113 113 / 0.12)', color: 'var(--b-urgent)', text: 'text-red-300' }
+      ? { ring: 'color-mix(in srgb, var(--b-completed) 35%, transparent)', bg: 'color-mix(in srgb, var(--b-completed) 12%, transparent)', color: 'var(--b-completed)' }
+      : { ring: 'color-mix(in srgb, var(--b-urgent) 35%, transparent)', bg: 'color-mix(in srgb, var(--b-urgent) 12%, transparent)', color: 'var(--b-urgent)' }
 
-  return <main className="sc-shell grid min-h-screen place-items-center p-4 sm:p-8" style={{ backgroundImage: 'radial-gradient(ellipse 70% 45% at 50% 0%, var(--sc-accent-soft), transparent 70%)' }}>
-    <section className={`${ui.card} relative w-full max-w-md p-6 pt-16 text-center sm:p-9 sm:pt-16`} style={{ animation: 'scRise .5s ease both', boxShadow: '0 30px 80px -40px var(--sc-accent-line)' }}>
+  return <main className="sc-shell relative isolate grid min-h-screen place-items-center p-4 sm:p-8" style={{ backgroundImage: 'radial-gradient(ellipse 70% 45% at 50% 0%, var(--sc-accent-soft), transparent 70%)' }}>
+    {theme === 'dark' && <>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-cover bg-center opacity-30" style={{ backgroundImage: "url('/auth-bg.jpg')" }} />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0" style={{ backgroundImage: 'linear-gradient(135deg, rgba(5, 12, 27, 0.6), rgba(7, 16, 36, 0.78))' }} />
+    </>}
+    {theme === 'light' && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0" style={{ backgroundImage: 'radial-gradient(circle, rgba(168, 106, 10, 0.16) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />}
+    <section className={`sc-card relative z-10 w-full max-w-md p-6 pt-16 text-center sm:p-9 sm:pt-16 ${theme === 'dark' ? 'backdrop-blur-sm' : ''}`} style={{ animation: 'scRise .5s ease both', boxShadow: '0 30px 80px -40px var(--sc-accent-line)', backgroundColor: theme === 'dark' ? 'rgba(14, 20, 34, 0.88)' : undefined }}>
       <button type="button" className="sc-iconbtn absolute right-4 top-4 size-10 sm:right-5 sm:top-5 sm:size-9" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={toggleTheme}>
         <Glyph name={theme === 'dark' ? 'sun' : 'moon'} size={16} />
       </button>
@@ -57,7 +62,7 @@ export default function EmailVerificationPage() {
       </div>
 
       <h1 className={`${ui.display} text-2xl leading-tight sm:text-3xl`}>Email confirmation</h1>
-      <p className={`mt-3 text-sm leading-relaxed ${tone.text}`} role="status" aria-live="polite">{status.message}</p>
+      <p className="mt-3 text-sm leading-relaxed" style={{ color: tone.color }} role="status" aria-live="polite">{status.message}</p>
 
       {!status.loading && <Button asChild size="lg" className="mt-7 w-full">
         <Link to="/login">Continue to sign in</Link>

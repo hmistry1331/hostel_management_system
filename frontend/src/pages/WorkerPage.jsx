@@ -5,7 +5,17 @@ import { Shell, PageHeader, ui } from '../components/ui'
 import { Button } from '../components/ui/button'
 import { Label } from '../components/ui/label'
 
-const icons = { ELECTRICAL: '🔌', PLUMBING: '🔧', CARPENTRY: '🪑', CLEANING: '🧹' }
+const icons = {
+  ELECTRICAL: <><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" /></>,
+  PLUMBING: <><path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3Z" /><path d="M9 14a3 3 0 0 0 3 3" /></>,
+  CARPENTRY: <><path d="m14 4 6 6-3 3-6-6 3-3ZM11 10 4 17a1.4 1.4 0 0 0 3 3l7-7" /></>,
+  CLEANING: <><path d="m4 20 9-9M9 5l2-2 8 8-2 2M4 20h6" /><path d="m5 7 .5.5M3 11l.5.5M9 3l.5.5" /></>,
+}
+const attachmentIcon = <><path d="m21.4 11.1-8.5 8.5a5 5 0 0 1-7.1-7.1l9.2-9.2a3.3 3.3 0 0 1 4.7 4.7l-9.2 9.2a1.7 1.7 0 0 1-2.4-2.4l8.5-8.5" /></>
+const fallbackIcon = <><path d="m14 4 6 6-3 3-6-6 3-3ZM11 10 4 17a1.4 1.4 0 0 0 3 3l7-7" /></>
+function Glyph({ children, size = 16 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="inline-block shrink-0 align-[-3px]">{children}</svg>
+}
 const FINISHED = ['COMPLETED', 'NOT_SOLVED', 'CANCELLED']
 const isFinished = (job) => FINISHED.includes(job.status)
 
@@ -43,7 +53,7 @@ function JobCard({ job, busy, onComplete, onNotSolved }) {
   const contact = job.contactNumber?.trim()
   return <article className={`${ui.card} flex h-full flex-col p-4 sm:p-5 ${finished ? 'opacity-60' : ''}`} style={job.urgency === 'URGENT' && !finished ? { borderColor: 'rgb(248 113 113 / 0.4)' } : undefined}>
     <div className="flex items-start justify-between gap-3">
-      <p className="text-sm font-bold tabular-nums" style={{ color: 'var(--sc-accent-text)' }}>{icons[job.category] || '🛠️'} {slot}</p>
+      <p className="flex items-center gap-1.5 text-sm font-bold tabular-nums" style={{ color: 'var(--sc-accent-text)' }}><Glyph>{icons[job.category] || fallbackIcon}</Glyph>{slot}</p>
       <Badge kind={job.status}>{job.status}</Badge>
     </div>
     <h3 className={`${ui.display} mt-2 break-words text-xl leading-snug sm:text-2xl`}>{location}</h3>
@@ -196,7 +206,7 @@ export default function WorkerPage() {
       <div className="grid gap-3 lg:grid-cols-2">{rest.map((job) => <div key={job.jobId}>{card(job)}</div>)}</div>
     </section>}
 
-    {activeJob && <div className="fixed inset-0 z-10 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => { if (!completing) setActiveJob(null) }}>
+    {activeJob && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => { if (!completing) setActiveJob(null) }}>
       <section className={`${ui.card} w-full rounded-b-none p-5 sm:max-w-md sm:rounded-b-2xl sm:p-6`} style={{ animation: 'scRise .3s ease both' }} role="dialog" aria-modal="true" aria-label={`Complete job #${activeJob.jobId}`} onClick={(event) => event.stopPropagation()}>
         <h2 className="sc-text text-lg font-semibold">Complete job #{activeJob.jobId}</h2>
         <p className="sc-muted mt-1 text-xs leading-relaxed">Upload an after photo to record the completed work. The student can review and confirm it from their dashboard.</p>
@@ -204,10 +214,10 @@ export default function WorkerPage() {
         <div className="mt-4">
           <Label htmlFor="after-photo">After photo *</Label>
           <input id="after-photo" className={ui.file} accept="image/*" capture="environment" required type="file" onChange={(event) => setAfterImage(event.target.files[0] || null)} />
-          {afterImage && <p className="sc-muted mt-2 truncate text-xs">📎 {afterImage.name}</p>}
+          {afterImage && <p className="sc-muted mt-2 flex items-center gap-1.5 truncate text-xs"><Glyph size={14}>{attachmentIcon}</Glyph><span className="truncate">{afterImage.name}</span></p>}
         </div>
 
-        {modalError && <p className="mt-4 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-xs text-red-300" role="alert">{modalError}</p>}
+        {modalError && <p className="mt-4 rounded-xl p-3 text-xs" style={{ border: '1px solid color-mix(in srgb, var(--sc-danger) 25%, transparent)', background: 'color-mix(in srgb, var(--sc-danger) 10%, transparent)', color: 'var(--sc-danger)' }} role="alert">{modalError}</p>}
 
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" size="lg" disabled={completing} onClick={() => setActiveJob(null)}>Cancel</Button>

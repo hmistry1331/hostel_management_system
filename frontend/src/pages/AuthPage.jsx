@@ -34,7 +34,6 @@ function IconField({ icon, children }) {
 
 export default function AuthPage() {
   const navigate = useNavigate()
-  // const [mode, setMode] = useState('login')
   const [form, setForm] = useState({ name: '', email: '', password: '', collegeId: '', role: 'STUDENT' })
   const [colleges, setColleges] = useState([])
   const setUser = useAuthStore((state) => state.setUser)
@@ -144,8 +143,8 @@ export default function AuthPage() {
         </div>
 
         {mode === 'signup' && <p className="rounded-xl p-3 text-xs leading-relaxed" style={{ background: 'var(--sc-accent-soft)', border: '1px solid var(--sc-accent-line)', color: 'var(--sc-accent-text)' }}>{form.role === 'ADMIN' ? 'Supervisor sign-up requires the email address to match the supervisor listed for the selected college by the system head. You must confirm your email before signing in.' : 'Choose a college registered by the system head. Maintenance staff accounts are created by a supervisor.'}</p>}
-        {error && <p className="rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-xs text-red-300" role="alert">{error}</p>}
-        {notice && <p className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-xs text-emerald-300" role="status">{notice}</p>}
+        {error && <p className="rounded-xl p-3 text-xs" style={{ border: '1px solid color-mix(in srgb, var(--sc-danger) 25%, transparent)', background: 'color-mix(in srgb, var(--sc-danger) 10%, transparent)', color: 'var(--sc-danger)' }} role="alert">{error}</p>}
+        {notice && <p className="rounded-xl p-3 text-xs" style={{ border: '1px solid color-mix(in srgb, var(--b-completed) 25%, transparent)', background: 'color-mix(in srgb, var(--b-completed) 10%, transparent)', color: 'var(--b-completed)' }} role="status">{notice}</p>}
 
         <Button className="w-full" size="lg" type="submit" disabled={busy}>
           {busy ? t('pleaseWait') : mode === 'login' ? t('login') : t('createAccountButton')}

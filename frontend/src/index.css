@@ -307,3 +307,291 @@ option { background-color: var(--sc-card); color: var(--sc-text); }
     100% { transform: rotate(215deg) translateX(-500px); opacity: 0; }
   }
 }
+
+/* ---------- Hero floating image ---------- */
+@keyframes scFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@layer components {
+  .sc-float { animation: scFloat 6s ease-in-out infinite; will-change: transform; }
+}
+
+/* ---------- Landing navbar (floating pill) ---------- */
+@keyframes scNavDown {
+  from { opacity: 0; transform: translateY(-100%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@layer components {
+  .sc-lnav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 12px 16px; pointer-events: none;
+    transition: padding .5s cubic-bezier(.4, 0, .2, 1);
+    animation: scNavDown .5s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  @media (min-width: 640px) { .sc-lnav { padding: 14px 24px; } }
+  .sc-lnav[data-scrolled="true"] { padding: 0; }
+
+  .sc-lnav-bar {
+    pointer-events: all; margin: 0 auto; max-width: 1100px; height: 52px; padding: 0 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border-radius: 16px; border: 1px solid var(--sc-border-strong);
+    background: color-mix(in srgb, var(--sc-bar) 84%, transparent);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    box-shadow: 0 12px 40px -20px rgba(0, 0, 0, .45);
+    transition: max-width .5s cubic-bezier(.4, 0, .2, 1), height .5s cubic-bezier(.4, 0, .2, 1),
+      border-radius .5s cubic-bezier(.4, 0, .2, 1), background .5s ease, box-shadow .5s ease, border-color .5s ease;
+  }
+  @media (min-width: 640px) { .sc-lnav-bar { padding: 0 20px; } }
+  .sc-lnav[data-scrolled="true"] .sc-lnav-bar {
+    max-width: 100%; height: 58px; border-radius: 0; box-shadow: none;
+    border-color: transparent transparent var(--sc-border) transparent;
+    background: color-mix(in srgb, var(--sc-bar) 96%, transparent);
+  }
+
+  .sc-nav-link {
+    position: relative; z-index: 1; padding: 6px 14px; border-radius: 8px;
+    font-size: 13px; font-weight: 500; white-space: nowrap;
+    color: var(--sc-muted); transition: color .18s;
+  }
+  .sc-nav-link:hover { color: var(--sc-text); }
+  .sc-nav-indicator {
+    position: absolute; top: 0; bottom: 0; border-radius: 8px; opacity: 0; pointer-events: none;
+    background: var(--sc-fill-2);
+    transition: left .22s cubic-bezier(.4, 0, .2, 1), width .22s cubic-bezier(.4, 0, .2, 1), opacity .18s;
+  }
+
+  .sc-hamburger-line {
+    display: block; width: 20px; height: 1.5px; border-radius: 2px; background: var(--sc-text);
+    transform-origin: center; transition: transform .25s, opacity .2s, width .2s;
+  }
+
+  .sc-lnav-backdrop {
+    position: fixed; inset: 0; z-index: 98; background: rgba(0, 0, 0, .55);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  }
+  .sc-lnav-drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 99; width: min(300px, 82vw);
+    display: flex; flex-direction: column; gap: 8px; overflow-y: auto; padding: 80px 20px 28px;
+    background: var(--sc-bar); border-left: 1px solid var(--sc-border);
+    box-shadow: -24px 0 60px rgba(0, 0, 0, .35);
+    transform: translateX(100%); visibility: hidden;
+    transition: transform .3s cubic-bezier(.4, 0, .2, 1), visibility .3s;
+  }
+  .sc-lnav-drawer[data-open="true"] { transform: translateX(0); visibility: visible; }
+  .sc-drawer-link {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    min-height: 48px; padding: 0 16px; border-radius: 12px;
+    border: 1px solid var(--sc-border); color: var(--sc-muted); font-size: 15px; font-weight: 600;
+    transition: background-color .15s, color .15s;
+  }
+  .sc-drawer-link:hover { background: var(--sc-fill-1); color: var(--sc-text); }
+}
+
+/* =====================================================================
+   Landing page upgrade — paste this at the END of src/index.css
+   ===================================================================== */
+
+/* gold gradient used by the shimmer word (light + dark) */
+:root {
+  --sc-shimmer: linear-gradient(100deg, #A86A0A 0%, #E8A93C 32%, #F4CB78 50%, #E8A93C 68%, #A86A0A 100%);
+}
+.dark {
+  --sc-shimmer: linear-gradient(100deg, #E8A93C 0%, #F6D58B 32%, #FFF3D1 50%, #F6D58B 68%, #E8A93C 100%);
+}
+
+@keyframes scShimmer { to { background-position: 200% 50%; } }
+@keyframes scFloatSm {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+@keyframes scPing {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+@keyframes scTravel { to { background-position: 170% 0; } }
+
+/* ---------- Highlighted headline word (kept outside @layer so it beats text utilities) ---------- */
+.sc-shimmer-text {
+  background-image: var(--sc-shimmer);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: var(--sc-accent-text);
+  animation: scShimmer 6s linear infinite;
+}
+
+/* ---------- Glass surfaces ---------- */
+.sc-glass {
+  background: color-mix(in srgb, var(--sc-card) 70%, transparent);
+  border: 1px solid var(--sc-border-strong);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+  box-shadow: var(--sc-shadow), 0 12px 32px -20px var(--sc-accent-line);
+}
+.sc-float-a { animation: scFloatSm 6s ease-in-out -1s infinite; will-change: transform; }
+.sc-float-b { animation: scFloatSm 7.5s ease-in-out -3.5s infinite; will-change: transform; }
+
+/* live dot with a soft ping ring (colour can be overridden with --sc-live-color) */
+.sc-live {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--sc-live-color, var(--b-completed));
+}
+.sc-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: scPing 1.9s ease-out infinite;
+}
+
+/* ---------- Highlight strip: 2x2 on phones, 4 across on desktop ---------- */
+.sc-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sc-strip-cell { border-top: 1px solid var(--sc-border); }
+.sc-strip-cell:nth-child(-n + 2) { border-top: 0; }
+.sc-strip-cell:nth-child(even) { border-left: 1px solid var(--sc-border); }
+@media (min-width: 1024px) {
+  .sc-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sc-strip-cell { border-top: 0; }
+  .sc-strip-cell:nth-child(n + 2) { border-left: 1px solid var(--sc-border); }
+}
+
+/* ---------- Mini UI previews ---------- */
+.sc-mini {
+  background: var(--sc-card);
+  border: 1px solid var(--sc-border-strong);
+  box-shadow: var(--sc-shadow), 0 26px 60px -38px var(--sc-accent-line);
+}
+.sc-mini-btn {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  min-height: 1.75rem; padding: 0.25rem 0.7rem;
+  border: 1px solid transparent; border-radius: 8px;
+  font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap;
+}
+.sc-mini-btn-primary { background: var(--sc-accent); color: var(--sc-on-accent); }
+.sc-mini-btn-warn { border-color: color-mix(in srgb, var(--sc-orange) 35%, transparent); color: var(--sc-orange); }
+
+/* ---------- How it works: connector + card hover ---------- */
+.sc-connector {
+  position: absolute;
+  left: 100%;
+  top: 45px; /* lines up with the step number circle */
+  height: 2px;
+  transform: translateY(-50%);
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--sc-accent-line), var(--sc-accent));
+  box-shadow: 0 0 12px var(--sc-accent-line), 0 0 2px var(--sc-accent);
+}
+.sc-connector::before { /* small light travelling along the line */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, rgba(255, 240, 200, 0.95), transparent) no-repeat -70% 0 / 55% 100%;
+  animation: scTravel 2.8s ease-in-out var(--sc-ctr-delay, 0s) infinite;
+}
+.sc-connector::after { /* arrow head */
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-top: 2px solid var(--sc-accent);
+  border-right: 2px solid var(--sc-accent);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.sc-lift { transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
+.sc-lift:focus-within { border-color: var(--sc-accent-line); }
+@media (hover: hover) {
+  .sc-lift:hover {
+    transform: translateY(-5px);
+    border-color: var(--sc-accent-line);
+    box-shadow: 0 0 0 1px var(--sc-accent-line), 0 22px 46px -24px var(--sc-accent-line), 0 0 30px -10px var(--sc-accent-soft);
+  }
+}
+
+/* ---------- Scroll reveal (class is switched by an IntersectionObserver in LandingPage.jsx) ---------- */
+.sc-reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 0.7, 0.2, 1) var(--sc-delay, 0ms),
+    transform 0.7s cubic-bezier(0.22, 0.7, 0.2, 1) var(--sc-delay, 0ms);
+  will-change: opacity, transform;
+}
+.sc-reveal.is-in { opacity: 1; transform: none; will-change: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-reveal { opacity: 1; transform: none; transition: none; }
+  .sc-lift:hover { transform: none; }
+  .sc-connector::before, .sc-live::after { display: none; }
+}
+
+/* =====================================================================
+   Centered Hero — paste at the END of src/index.css (after landing-additions.css)
+   ===================================================================== */
+
+/* Headline: remove the typewriter's own vertical margin so spacing is set in the JSX */
+.sc-headline > * { margin-block: 0; }
+
+/* Typewriter cursor: warm gold instead of the component's default blue */
+.sc-cursor { background-color: var(--sc-accent); }
+
+/* "Login" outline button: clear border + soft gold hover (works in light and dark) */
+.sc-hero-outline {
+  border: 1px solid color-mix(in srgb, var(--sc-text) 30%, transparent);
+  background: color-mix(in srgb, var(--sc-text) 4%, transparent);
+  color: var(--sc-text);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.sc-hero-outline:hover {
+  background: color-mix(in srgb, var(--sc-accent) 14%, transparent);
+  border-color: var(--sc-accent-line);
+  color: var(--sc-text);
+}
+
+/* Glass frame: gold highlight along the top edge */
+.sc-hero-frame { border-top-color: var(--sc-accent-line); }
+.sc-hero-frame::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -1px;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--sc-accent), transparent);
+  box-shadow: 0 0 18px 2px var(--sc-accent-line);
+  pointer-events: none;
+}
+
+/* Image overlay: dark bottom fade so the teal blends into the navy page.
+   Light mode gets only a light fade so the picture stays crisp. */
+:root {
+  --sc-hero-fade: linear-gradient(to top, rgba(12, 22, 34, 0.4) 0%, rgba(12, 22, 34, 0) 42%);
+  --sc-hero-vignette: inset 0 0 0 1px rgba(20, 26, 38, 0.06);
+}
+.dark {
+  --sc-hero-fade: linear-gradient(to top, #070B14 0%, rgba(7, 11, 20, 0.75) 8%, rgba(7, 11, 20, 0.3) 28%, rgba(7, 11, 20, 0) 50%);
+  --sc-hero-vignette: inset 0 0 90px 10px rgba(7, 11, 20, 0.55);
+}
+.sc-hero-shot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--sc-hero-fade);
+  box-shadow: var(--sc-hero-vignette);
+}

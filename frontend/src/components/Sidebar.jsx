@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import Icon from './Icon'
 import { useAuthStore } from '../store/authStore'
@@ -24,11 +25,25 @@ export default function Sidebar({ role, open, onClose }) {
         : [[basePath, t('createRequest'), 'plus']]
   const workspaceLabel = role === 'admin' ? 'Supervisor workspace' : role === 'system-head' ? 'System head' : role === 'worker' ? t('workerWorkspace') : t('studentWorkspace')
 
+  useEffect(() => {
+    if (!open) return undefined
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open, onClose])
+
   return <>
     <div className={`fixed inset-0 z-30 bg-black/60 backdrop-blur-sm lg:hidden ${open ? '' : 'hidden'}`} onClick={onClose} aria-hidden="true" />
     <aside className={`sc-sidebar fixed inset-y-0 left-0 z-40 flex w-72 flex-col px-3.5 py-5 transition-[transform,visibility] duration-200 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:translate-x-0 lg:self-start lg:visible ${open ? 'translate-x-0' : '-translate-x-full invisible'}`}>
       <div className="flex items-center gap-3 px-3 pb-8">
-        <div className="sc-logo grid size-9 place-items-center rounded-xl text-lg font-extrabold">S</div>
+        <div className="grid size-9 place-items-center rounded-xl" style={{ background: 'var(--sc-accent-soft)', border: '1px solid var(--sc-accent-line)', color: 'var(--sc-accent-text)' }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 2.5 20 7v10l-8 4.5L4 17V7l8-4.5Z" />
+            <path d="m4 7 8 4.5L20 7M12 11.5v10" />
+          </svg>
+        </div>
         <div>
           <strong className="sc-text block text-base font-bold tracking-tight">Service<span style={{ color: 'var(--sc-accent-text)' }}>Connect</span></strong>
           <small className="sc-subtle block text-[9px] font-semibold uppercase tracking-[1.2px]">{workspaceLabel}</small>
